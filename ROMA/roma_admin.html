@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roma — Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green:#2D7D46; --green-light:#3DA05A; --green-dark:#1E5C32;
+    --green-glow:rgba(45,125,70,0.12); --green-pale:#E8F5EC;
+    --accent:#F0C040;
+    --bg:#F7F9F7; --bg2:#EEF3EF; --surface:#FFFFFF;
+    --text:#131A14; --text2:#5A6E5C; --border:#D6E4D9;
+    --success:#27AE60; --danger:#E74C3C; --warning:#F39C12; --info:#2980B9;
+    --radius:14px; --shadow:0 4px 28px rgba(0,0,0,0.07);
+  }
+  [data-theme="dark"] {
+    --bg:#0D1410; --bg2:#131C15; --surface:#1A261C;
+    --text:#E8F2E9; --text2:#7FA882; --border:#2A3D2D;
+    --green-pale:#1A2E1D;
+    --shadow:0 4px 28px rgba(0,0,0,0.4);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Outfit',sans-serif; background:var(--bg); color:var(--text); transition:background 0.3s,color 0.3s; }
+
+  /* ── LOGIN ── */
+  #loginScreen {
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, var(--green-dark), var(--green), var(--green-light));
+  }
+  .login-box {
+    background:var(--surface); border-radius:20px;
+    padding:2.5rem; width:340px; text-align:center;
+    box-shadow:0 24px 64px rgba(0,0,0,0.25);
+  }
+  .login-logo { font-family:'Fraunces',serif; font-size:2rem; font-weight:900; color:var(--green); margin-bottom:0.2rem; }
+  .login-sub { font-size:0.78rem; color:var(--text2); margin-bottom:2rem; }
+  .login-box input {
+    width:100%; padding:12px 16px; border:1.5px solid var(--border);
+    border-radius:10px; font-family:'Outfit',sans-serif; font-size:0.9rem;
+    background:var(--bg); color:var(--text); outline:none; margin-bottom:12px; transition:border-color 0.2s;
+  }
+  .login-box input:focus { border-color:var(--green); }
+  .btn-green { width:100%; padding:13px; background:var(--green); border:none; border-radius:10px; color:#fff; font-family:'Outfit',sans-serif; font-size:0.95rem; font-weight:700; cursor:pointer; transition:all 0.2s; }
+  .btn-green:hover { background:var(--green-dark); }
+  .login-err { color:var(--danger); font-size:0.82rem; margin-top:8px; display:none; }
+
+  /* ── LAYOUT ── */
+  #adminApp { display:none; }
+  .admin-header {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:0 2rem; height:64px;
+    display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:100; box-shadow:var(--shadow);
+  }
+  .admin-logo { font-family:'Fraunces',serif; font-size:1.4rem; font-weight:900; color:var(--green); }
+  .admin-logo span { font-size:0.7rem; color:var(--text2); font-family:'Outfit',sans-serif; font-weight:400; margin-left:8px; }
+  .header-btns { display:flex; gap:8px; align-items:center; }
+  .btn-sm {
+    padding:7px 16px; border-radius:20px; font-size:0.82rem; font-family:'Outfit',sans-serif;
+    font-weight:600; cursor:pointer; border:1.5px solid var(--border);
+    background:var(--bg2); color:var(--text); transition:all 0.2s;
+  }
+  .btn-sm:hover { border-color:var(--green); color:var(--green); }
+  .btn-sm.primary { background:var(--green); border-color:var(--green); color:#fff; }
+  .btn-sm.primary:hover { background:var(--green-dark); }
+  .btn-sm.danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+
+  .admin-body { max-width:1400px; margin:0 auto; padding:2rem; display:grid; grid-template-columns:1fr 320px; gap:2rem; }
+  @media(max-width:960px) { .admin-body { grid-template-columns:1fr; } }
+
+  /* ── TABS ── */
+  .tabs { display:flex; gap:6px; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .tab { padding:8px 18px; border-radius:20px; font-size:0.85rem; font-weight:600; cursor:pointer; border:1.5px solid var(--border); background:var(--surface); color:var(--text2); transition:all 0.2s; }
+  .tab.active { background:var(--green); border-color:var(--green); color:#fff; }
+
+  /* ── ANALYTICS ── */
+  .analytics-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:1.5rem; }
+  .kpi-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:1.2rem; text-align:center;
+    transition:all 0.2s; cursor:default;
+  }
+  .kpi-card:hover { box-shadow:var(--shadow); }
+  .kpi-icon { font-size:1.6rem; margin-bottom:6px; }
+  .kpi-val { font-family:'Fraunces',serif; font-size:1.8rem; font-weight:900; color:var(--green); line-height:1; }
+  .kpi-label { font-size:0.72rem; color:var(--text2); text-transform:uppercase; letter-spacing:0.8px; margin-top:4px; }
+  .kpi-card.accent .kpi-val { color:var(--accent); }
+  .kpi-card.danger .kpi-val { color:var(--danger); }
+  .kpi-card.info .kpi-val { color:var(--info); }
+
+  /* Mini bar chart */
+  .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.4rem; margin-bottom:1.5rem; }
+  .chart-title { font-weight:700; font-size:0.95rem; margin-bottom:1.2rem; display:flex; align-items:center; justify-content:space-between; }
+  .chart-subtitle { font-size:0.75rem; color:var(--text2); font-weight:400; }
+  .bar-chart { display:flex; align-items:flex-end; gap:8px; height:120px; }
+  .bar-group { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .bar-fill { width:100%; border-radius:6px 6px 0 0; background:var(--green); transition:height 0.5s; min-height:4px; position:relative; }
+  .bar-fill:hover { background:var(--green-light); }
+  .bar-fill .bar-tip { position:absolute; top:-24px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700; white-space:nowrap; display:none; }
+  .bar-fill:hover .bar-tip { display:block; }
+  .bar-label { font-size:0.68rem; color:var(--text2); text-align:center; }
+
+  .donut-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+  .mini-list { display:flex; flex-direction:column; gap:6px; }
+  .mini-list-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.85rem; }
+  .mini-list-row:last-child { border-bottom:none; }
+  .mini-bar-wrap { flex:1; height:6px; background:var(--bg2); border-radius:3px; margin:0 10px; overflow:hidden; }
+  .mini-bar { height:100%; background:var(--green); border-radius:3px; transition:width 0.5s; }
+  .mini-val { font-weight:700; color:var(--green); font-size:0.85rem; min-width:24px; text-align:right; }
+
+  /* Activity log */
+  .activity-log { display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto; }
+  .activity-item { display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--bg2); border-radius:8px; font-size:0.8rem; }
+  .activity-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .activity-dot.add { background:var(--success); }
+  .activity-dot.del { background:var(--danger); }
+  .activity-dot.sold { background:var(--warning); }
+  .activity-dot.edit { background:var(--info); }
+  .activity-time { color:var(--text2); margin-left:auto; white-space:nowrap; }
+
+  /* ── FORM ── */
+  .form-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; box-shadow:var(--shadow); }
+  .form-title { font-family:'Fraunces',serif; font-size:1.2rem; margin-bottom:1.2rem; padding-bottom:0.8rem; border-bottom:1px solid var(--border); }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .form-group { display:flex; flex-direction:column; gap:5px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:0.75rem; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; }
+  input[type=text], input[type=number], select, textarea {
+    padding:10px 14px; border:1.5px solid var(--border); border-radius:10px;
+    font-family:'Outfit',sans-serif; font-size:0.88rem; background:var(--bg);
+    color:var(--text); outline:none; transition:border-color 0.2s; width:100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color:var(--green); }
+  textarea { resize:vertical; min-height:80px; }
+
+  .img-upload-area {
+    border:2px dashed var(--border); border-radius:12px; padding:1.5rem;
+    text-align:center; cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden;
+  }
+  .img-upload-area:hover { border-color:var(--green); background:var(--green-glow); }
+  .img-upload-area input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; border:none; padding:0; }
+  .img-preview { width:100%; max-height:160px; object-fit:contain; border-radius:8px; display:none; margin-bottom:8px; }
+  .upload-icon { font-size:2rem; margin-bottom:6px; }
+  .upload-text { font-size:0.8rem; color:var(--text2); }
+
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); }
+  .toggle-label { font-size:0.88rem; font-weight:500; }
+  .toggle { width:44px; height:24px; background:var(--border); border-radius:12px; cursor:pointer; position:relative; border:none; transition:background 0.2s; }
+  .toggle.on { background:var(--green); }
+  .toggle::after { content:''; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:3px; left:3px; transition:left 0.2s; box-shadow:0 1px 4px rgba(0,0,0,0.2); }
+  .toggle.on::after { left:23px; }
+
+  /* ── FARDO LIST ── */
+  .fardo-list { display:flex; flex-direction:column; gap:10px; }
+  .fardo-row {
+    background:var(--surface); border:1.5px solid var(--border);
+    border-radius:var(--radius); padding:12px;
+    display:flex; align-items:center; gap:12px; transition:all 0.2s;
+  }
+  .fardo-row:hover { border-color:var(--green-light); }
+  .fardo-row.agotado-row { opacity:0.6; }
+  .fardo-thumb { width:56px; height:56px; border-radius:8px; object-fit:cover; background:var(--bg2); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:1.5rem; overflow:hidden; }
+  .fardo-thumb img { width:100%; height:100%; object-fit:cover; }
+  .fardo-row-info { flex:1; min-width:0; }
+  .fardo-row-name { font-weight:700; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fardo-row-meta { font-size:0.76rem; color:var(--text2); margin-top:2px; }
+  .fardo-row-price { font-family:'Fraunces',serif; font-size:1.05rem; font-weight:900; color:var(--green); }
+  .row-actions { display:flex; gap:6px; }
+  .icon-btn { width:32px; height:32px; border-radius:8px; border:1.5px solid var(--border); background:var(--bg2); cursor:pointer; font-size:0.9rem; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+  .icon-btn:hover { border-color:var(--green); background:var(--green-glow); }
+  .icon-btn.del:hover { border-color:var(--danger); background:rgba(231,76,60,0.1); }
+  .chip { border-radius:6px; padding:2px 8px; font-size:0.68rem; font-weight:700; }
+  .chip.agotado { background:var(--danger); color:#fff; }
+  .chip.new { background:var(--info); color:#fff; }
+  .chip.feat { background:var(--accent); color:#333; }
+
+  /* ── SIDEBAR ── */
+  .sidebar-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.2rem; box-shadow:var(--shadow); margin-bottom:1rem; }
+  .sidebar-title { font-family:'Fraunces',serif; font-size:1rem; margin-bottom:1rem; padding-bottom:0.6rem; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; }
+  .stat-row { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.85rem; }
+  .stat-row:last-child { border-bottom:none; }
+  .stat-val { font-weight:700; color:var(--green); }
+
+  .logo-upload-wrap { text-align:center; }
+  .logo-current { width:80px; height:80px; border-radius:14px; object-fit:contain; border:2px solid var(--green); display:none; margin:0 auto 12px; }
+  .logo-current.show { display:block; }
+  .logo-placeholder { width:80px; height:80px; border-radius:14px; background:var(--green-pale); border:2px dashed var(--green); display:flex; align-items:center; justify-content:center; font-size:2rem; margin:0 auto 12px; }
+
+  .branch-edit-row { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:8px; }
+  .branch-edit-row input { width:100%; margin-bottom:6px; padding:8px 10px; font-size:0.82rem; }
+  .branch-edit-row input:last-child { margin-bottom:0; }
+
+  /* Filters row */
+  .admin-filters { display:flex; gap:8px; margin-bottom:1rem; flex-wrap:wrap; }
+  .filter-chip { padding:6px 14px; border-radius:20px; font-size:0.8rem; font-weight:600; cursor:pointer; border:1.5px solid var(--border); background:var(--surface); color:var(--text2); transition:all 0.2s; }
+  .filter-chip.active { background:var(--green); border-color:var(--green); color:#fff; }
+  .admin-search { padding:7px 16px; border:1.5px solid var(--border); border-radius:20px; font-family:'Outfit',sans-serif; font-size:0.82rem; background:var(--surface); color:var(--text); outline:none; margin-left:auto; min-width:180px; }
+  .admin-search:focus { border-color:var(--green); }
+
+  .no-items { text-align:center; padding:3rem; color:var(--text2); font-size:0.9rem; }
+
+  /* Toast */
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--text); color:var(--bg); border-radius:30px; padding:12px 24px; font-size:0.88rem; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,0.3); z-index:1000; transition:transform 0.3s; white-space:nowrap; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  .toast.success { background:var(--success); color:#fff; }
+  .toast.error { background:var(--danger); color:#fff; }
+
+  /* Views chart */
+  .views-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:8px; }
+  .view-day { background:var(--green-pale); border-radius:4px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:0.6rem; font-weight:700; color:var(--green-dark); cursor:default; transition:all 0.2s; }
+  .view-day:hover { background:var(--green); color:#fff; }
+  .view-day.has-views { background:var(--green); color:#fff; }
+  .view-day.medium { background:var(--green-light); color:#fff; }
+
+  .progress-bar-wrap { margin-top:6px; }
+  .progress-bar { height:8px; background:var(--bg2); border-radius:4px; overflow:hidden; margin-bottom:4px; }
+  .progress-fill { height:100%; background:var(--green); border-radius:4px; transition:width 0.5s; }
+  .progress-label { font-size:0.72rem; color:var(--text2); display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">Importadora Roma</div>
+    <div class="login-sub">Panel de Administración</div>
+    <input type="text" id="loginUser" placeholder="Usuario" autocomplete="off">
+    <input type="password" id="loginPass" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-green" onclick="doLogin()">Ingresar</button>
+    <div class="login-err" id="loginErr">Usuario o contraseña incorrectos</div>
+    <div style="margin-top:1rem;font-size:0.73rem;color:var(--text2)">Usuario: admin · Contraseña: roma2025</div>
+  </div>
+</div>
+
+<!-- Admin App -->
+<div id="adminApp">
+  <div class="admin-header">
+    <div class="admin-logo">Importadora Roma <span>Admin</span></div>
+    <div class="header-btns">
+      <button class="btn-sm" onclick="toggleDark()">🌙 Modo</button>
+      <a href="roma_index.html" target="_blank" class="btn-sm primary">🌐 Ver Sitio</a>
+      <button class="btn-sm danger" onclick="logout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="admin-body">
+    <div>
+      <div class="tabs">
+        <div class="tab active" onclick="showTab('analytics')">📊 Estadísticas</div>
+        <div class="tab" onclick="showTab('fardos')">📦 Fardos</div>
+        <div class="tab" onclick="showTab('add')">➕ Añadir</div>
+        <div class="tab" onclick="showTab('branches')">📍 Sucursales</div>
+        <div class="tab" onclick="showTab('logo')">🖼️ Logo</div>
+      </div>
+
+      <!-- ANALYTICS TAB -->
+      <div id="tab-analytics">
+        <div class="analytics-grid">
+          <div class="kpi-card"><div class="kpi-icon">📦</div><div class="kpi-val" id="k-total">0</div><div class="kpi-label">Total Fardos</div></div>
+          <div class="kpi-card"><div class="kpi-icon">✅</div><div class="kpi-val" id="k-avail">0</div><div class="kpi-label">Disponibles</div></div>
+          <div class="kpi-card danger"><div class="kpi-icon">🔴</div><div class="kpi-val" id="k-sold">0</div><div class="kpi-label">Agotados</div></div>
+          <div class="kpi-card accent"><div class="kpi-icon">⭐</div><div class="kpi-val" id="k-feat">0</div><div class="kpi-label">Destacados</div></div>
+          <div class="kpi-card info"><div class="kpi-icon">🆕</div><div class="kpi-val" id="k-new">0</div><div class="kpi-label">Nuevos</div></div>
+          <div class="kpi-card"><div class="kpi-icon">💰</div><div class="kpi-val" id="k-value">$0</div><div class="kpi-label">Valor Stock</div></div>
+        </div>
+
+        <!-- Bar chart: stock by type -->
+        <div class="chart-card">
+          <div class="chart-title">Stock por Tipo de Fardo <span class="chart-subtitle">unidades disponibles</span></div>
+          <div class="bar-chart" id="typeBarChart"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" id="typeBarLabels"></div>
+        </div>
+
+        <!-- Category breakdown -->
+        <div class="chart-card">
+          <div class="chart-title">Stock por Categoría</div>
+          <div class="mini-list" id="catMiniList"></div>
+        </div>
+
+        <!-- Branch breakdown -->
+        <div class="chart-card">
+          <div class="chart-title">Distribución por Sucursal</div>
+          <div class="mini-list" id="branchMiniList"></div>
+        </div>
+
+        <!-- Activity log -->
+        <div class="chart-card">
+          <div class="chart-title">📋 Actividad Reciente</div>
+          <div class="activity-log" id="activityLog">
+            <div style="color:var(--text2);font-size:0.82rem;text-align:center;padding:1rem">Sin actividad registrada aún.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FARDOS TAB -->
+      <div id="tab-fardos" style="display:none">
+        <div class="admin-filters">
+          <button class="filter-chip active" data-fcat="all" onclick="setFilter('all')">Todo</button>
+          <button class="filter-chip" data-fcat="verano" onclick="setFilter('verano')">Verano</button>
+          <button class="filter-chip" data-fcat="invierno" onclick="setFilter('invierno')">Invierno</button>
+          <button class="filter-chip" data-fcat="mix" onclick="setFilter('mix')">Mix</button>
+          <button class="filter-chip" data-fcat="hogar" onclick="setFilter('hogar')">Hogar</button>
+          <button class="filter-chip" data-fcat="agotado" onclick="setFilter('agotado')">Agotados</button>
+          <input class="admin-search" placeholder="Buscar..." oninput="renderFardoList()" id="adminSearch">
+        </div>
+        <div class="fardo-list" id="fardoListEl">
+          <div class="no-items">📦 No hay fardos aún.</div>
+        </div>
+      </div>
+
+      <!-- ADD TAB -->
+      <div id="tab-add" style="display:none">
+        <div class="form-card">
+          <div class="form-title" id="formTitle">➕ Nuevo Fardo</div>
+          <input type="hidden" id="editId">
+
+          <div class="form-group full" style="margin-bottom:14px">
+            <label>Foto del Fardo</label>
+            <div class="img-upload-area">
+              <input type="file" id="imageInput" accept="image/*" onchange="handleImg(event)">
+              <img id="imgPreview" class="img-preview">
+              <div id="uploadPh">
+                <div class="upload-icon">📸</div>
+                <div class="upload-text">Haz clic o arrastra una imagen<br><small>JPG, PNG, WEBP — máx 5MB</small></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nombre del Fardo *</label>
+              <input type="text" id="fName" placeholder="Ej: Fardo Verano Mujer 1ª">
+            </div>
+            <div class="form-group">
+              <label>Precio (CLP) *</label>
+              <input type="number" id="fPrice" placeholder="Ej: 45000" min="0">
+            </div>
+            <div class="form-group">
+              <label>Tipo de Calidad *</label>
+              <select id="fTipo">
+                <option value="">— Seleccionar —</option>
+                <option value="primera">⭐ Primera Calidad (20 kg)</option>
+                <option value="segunda">✅ Segunda Calidad (20 kg)</option>
+                <option value="tercera">📦 Tercera Calidad (45 kg)</option>
+                <option value="toallas">🛁 Toallas Turcas Nuevas</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Peso (kg)</label>
+              <input type="number" id="fPeso" placeholder="Ej: 20" min="1">
+            </div>
+            <div class="form-group">
+              <label>Categoría *</label>
+              <select id="fCategory">
+                <option value="">— Seleccionar —</option>
+                <option value="verano">☀️ Verano</option>
+                <option value="invierno">❄️ Invierno</option>
+                <option value="mix">👕 Mujer/Hombre Mix</option>
+                <option value="hogar">🛁 Textil Hogar</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Sucursal</label>
+              <select id="fBranch">
+                <option value="">— Sin asignar —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Cantidad disponible</label>
+              <input type="number" id="fQty" placeholder="Ej: 5" min="0">
+            </div>
+            <div class="form-group full">
+              <label>Descripción</label>
+              <textarea id="fDesc" placeholder="Detalla el contenido, tipo de prendas, estado general..."></textarea>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <span class="toggle-label">🆕 Marcar como NUEVO</span>
+            <button class="toggle" id="tNew" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="toggle-row">
+            <span class="toggle-label">⭐ Destacar en portada</span>
+            <button class="toggle" id="tFeat" onclick="this.classList.toggle('on')"></button>
+          </div>
+          <div class="toggle-row" style="border-bottom:none">
+            <span class="toggle-label">🔴 Marcar como AGOTADO</span>
+            <button class="toggle" id="tAgotado" onclick="this.classList.toggle('on')"></button>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:1.2rem">
+            <button class="btn-green" style="flex:1;padding:12px" onclick="saveFardo()">💾 Guardar Fardo</button>
+            <button class="btn-sm" onclick="clearForm()" style="padding:12px 20px">Limpiar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BRANCHES TAB -->
+      <div id="tab-branches" style="display:none">
+        <div class="form-card">
+          <div class="form-title">📍 Editar Sucursales</div>
+          <div id="branchEditor"></div>
+          <button class="btn-green" style="margin-top:1rem;padding:11px 24px" onclick="saveBranches()">💾 Guardar Sucursales</button>
+        </div>
+      </div>
+
+      <!-- LOGO TAB -->
+      <div id="tab-logo" style="display:none">
+        <div class="form-card">
+          <div class="form-title">🖼️ Logo del Sitio</div>
+          <div class="logo-upload-wrap">
+            <img id="logoPreview" class="logo-current" src="" alt="">
+            <div id="logoPh" class="logo-placeholder">🏷️</div>
+            <div class="img-upload-area" style="max-width:300px;margin:0 auto">
+              <input type="file" id="logoInput" accept="image/*" onchange="handleLogo(event)">
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">Sube el logo de Importadora Roma<br><small>PNG con fondo transparente recomendado</small></div>
+            </div>
+            <div style="margin-top:1rem;display:flex;gap:10px;justify-content:center">
+              <button class="btn-green" onclick="saveLogo()">💾 Guardar Logo</button>
+              <button class="btn-sm danger" onclick="removeLogo()">🗑️ Quitar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div>
+      <div class="sidebar-card">
+        <div class="sidebar-title">📊 Resumen</div>
+        <div class="stat-row"><span>Total fardos</span><span class="stat-val" id="s-total">0</span></div>
+        <div class="stat-row"><span>Disponibles</span><span class="stat-val" id="s-avail">0</span></div>
+        <div class="stat-row"><span>Agotados</span><span class="stat-val" id="s-sold">0</span></div>
+        <div class="stat-row"><span>⭐ Primera Cal.</span><span class="stat-val" id="s-primera">0</span></div>
+        <div class="stat-row"><span>✅ Segunda Cal.</span><span class="stat-val" id="s-segunda">0</span></div>
+        <div class="stat-row"><span>📦 Tercera Cal.</span><span class="stat-val" id="s-tercera">0</span></div>
+        <div class="stat-row"><span>🛁 Toallas</span><span class="stat-val" id="s-toallas">0</span></div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-title">📦 Por Categoría</div>
+        <div class="stat-row"><span>☀️ Verano</span><span class="stat-val" id="s-verano">0</span></div>
+        <div class="stat-row"><span>❄️ Invierno</span><span class="stat-val" id="s-invierno">0</span></div>
+        <div class="stat-row"><span>👕 Mix</span><span class="stat-val" id="s-mix">0</span></div>
+        <div class="stat-row"><span>🛁 Hogar</span><span class="stat-val" id="s-hogar">0</span></div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-title">⚡ Acciones</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn-sm primary" onclick="showTab('add');clearForm()">➕ Nuevo Fardo</button>
+          <button class="btn-sm" onclick="exportData()">📤 Exportar JSON</button>
+          <button class="btn-sm" onclick="document.getElementById('importInput').click()">📥 Importar JSON</button>
+          <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)">
+          <button class="btn-sm danger" onclick="clearAll()">🗑️ Borrar Todo</button>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-title">📈 Valor del Stock</div>
+        <div id="valueBreakdown"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Auth ──
+function doLogin() {
+  const u = document.getElementById('loginUser').value;
+  const p = document.getElementById('loginPass').value;
+  if(u==='admin' && p==='roma2025') {
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('adminApp').style.display='block';
+    init();
+  } else { document.getElementById('loginErr').style.display='block'; }
+}
+function logout() {
+  document.getElementById('adminApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+}
+
+function toggleDark() {
+  const d = document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme', d?'light':'dark');
+}
+
+// ── Storage ──
+function getFardos() { try { return JSON.parse(localStorage.getItem('roma_fardos')||'[]'); } catch(e) { return []; } }
+function saveFardos(f) { localStorage.setItem('roma_fardos', JSON.stringify(f)); }
+function getBranches() {
+  try { const s=JSON.parse(localStorage.getItem('roma_branches')||'null'); if(s) return s; } catch(e){}
+  return [
+    {id:1, city:'Concepción', name:'Sucursal Concepción', address:'Tucapel 1038, Concepción', phone:'+56912345678'},
+    {id:2, city:'Temuco', name:'Sucursal Temuco', address:'Zenteno 385, Temuco', phone:'+56912345679'},
+  ];
+}
+function saveBranchData(b) { localStorage.setItem('roma_branches', JSON.stringify(b)); }
+function getActivity() { try { return JSON.parse(localStorage.getItem('roma_activity')||'[]'); } catch(e){return[];} }
+function addActivity(type, msg) {
+  const log = getActivity();
+  log.unshift({ type, msg, time: new Date().toLocaleString('es-CL',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}) });
+  if(log.length > 30) log.pop();
+  localStorage.setItem('roma_activity', JSON.stringify(log));
+}
+
+// ── Toast ──
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.className=`toast show ${type}`;
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ── Tabs ──
+function showTab(name) {
+  ['analytics','fardos','add','branches','logo'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name?'block':'none';
+  });
+  const tabNames = ['analytics','fardos','add','branches','logo'];
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', tabNames[i]===name));
+  if(name==='analytics') renderAnalytics();
+  if(name==='branches') renderBranchEditor();
+  if(name==='logo') loadLogoAdmin();
+  if(name==='fardos') renderFardoList();
+}
+
+// ── Analytics ──
+function renderAnalytics() {
+  const fardos = getFardos();
+  const avail = fardos.filter(f=>!f.agotado);
+  const total = fardos.length;
+  const sold = fardos.filter(f=>f.agotado).length;
+  const feat = fardos.filter(f=>f.featured).length;
+  const newItems = fardos.filter(f=>f.isNew).length;
+  const totalVal = avail.reduce((s,f)=>s+Number(f.price||0),0);
+
+  document.getElementById('k-total').textContent = total;
+  document.getElementById('k-avail').textContent = avail.length;
+  document.getElementById('k-sold').textContent = sold;
+  document.getElementById('k-feat').textContent = feat;
+  document.getElementById('k-new').textContent = newItems;
+  document.getElementById('k-value').textContent = '$'+totalVal.toLocaleString('es-CL');
+
+  // Bar chart by type
+  const types = [{key:'primera',label:'1ª Cal',icon:'⭐'},{key:'segunda',label:'2ª Cal',icon:'✅'},{key:'tercera',label:'3ª Cal',icon:'📦'},{key:'toallas',label:'Toallas',icon:'🛁'}];
+  const typeCounts = types.map(t=>({...t, count: fardos.filter(f=>f.tipo===t.key&&!f.agotado).length}));
+  const maxCount = Math.max(...typeCounts.map(t=>t.count), 1);
+
+  document.getElementById('typeBarChart').innerHTML = typeCounts.map(t => `
+    <div class="bar-group">
+      <div class="bar-fill" style="height:${Math.max(8,(t.count/maxCount)*100)}px">
+        <div class="bar-tip">${t.count}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('typeBarLabels').innerHTML = typeCounts.map(t=>`
+    <span style="font-size:0.72rem;color:var(--text2);display:flex;align-items:center;gap:3px;flex:1;justify-content:center">
+      ${t.icon} ${t.label} <strong style="color:var(--green)">(${t.count})</strong>
+    </span>`).join('');
+
+  // Category mini list
+  const cats = [{key:'verano',label:'☀️ Verano'},{key:'invierno',label:'❄️ Invierno'},{key:'mix',label:'👕 Mix'},{key:'hogar',label:'🛁 Hogar'}];
+  const maxCat = Math.max(...cats.map(c=>fardos.filter(f=>f.category===c.key).length), 1);
+  document.getElementById('catMiniList').innerHTML = cats.map(c=>{
+    const n = fardos.filter(f=>f.category===c.key).length;
+    return `<div class="mini-list-row"><span>${c.label}</span><div class="mini-bar-wrap"><div class="mini-bar" style="width:${(n/maxCat)*100}%"></div></div><span class="mini-val">${n}</span></div>`;
+  }).join('');
+
+  // Branch mini list
+  const branches = getBranches();
+  const maxBr = Math.max(...branches.map(b=>fardos.filter(f=>f.branch===b.name).length), 1);
+  document.getElementById('branchMiniList').innerHTML = branches.map(b=>{
+    const n = fardos.filter(f=>f.branch===b.name).length;
+    return `<div class="mini-list-row"><span>📍 ${b.city}</span><div class="mini-bar-wrap"><div class="mini-bar" style="width:${(n/maxBr)*100}%"></div></div><span class="mini-val">${n}</span></div>`;
+  }).join('');
+
+  // Activity log
+  const log = getActivity();
+  const logEl = document.getElementById('activityLog');
+  if(log.length===0) {
+    logEl.innerHTML='<div style="color:var(--text2);font-size:0.82rem;text-align:center;padding:1rem">Sin actividad registrada aún.</div>';
+  } else {
+    logEl.innerHTML = log.map(l=>`
+      <div class="activity-item">
+        <div class="activity-dot ${l.type}"></div>
+        <span>${l.msg}</span>
+        <span class="activity-time">${l.time}</span>
+      </div>`).join('');
+  }
+
+  // Value breakdown sidebar
+  const typeVal = types.map(t=>({
+    ...t,
+    val: fardos.filter(f=>f.tipo===t.key&&!f.agotado).reduce((s,f)=>s+Number(f.price||0),0)
+  }));
+  document.getElementById('valueBreakdown').innerHTML = typeVal.map(t=>`
+    <div class="stat-row"><span>${t.icon} ${t.label}</span><span class="stat-val">$${t.val.toLocaleString('es-CL')}</span></div>
+  `).join('');
+
+  updateSidebarStats();
+}
+
+function updateSidebarStats() {
+  const f = getFardos();
+  document.getElementById('s-total').textContent = f.length;
+  document.getElementById('s-avail').textContent = f.filter(x=>!x.agotado).length;
+  document.getElementById('s-sold').textContent = f.filter(x=>x.agotado).length;
+  ['primera','segunda','tercera','toallas'].forEach(k => {
+    const el = document.getElementById('s-'+k); if(el) el.textContent = f.filter(x=>x.tipo===k).length;
+  });
+  ['verano','invierno','mix','hogar'].forEach(k => {
+    const el = document.getElementById('s-'+k); if(el) el.textContent = f.filter(x=>x.category===k).length;
+  });
+}
+
+// ── Fardo List ──
+let adminFilter = 'all';
+function setFilter(cat) {
+  adminFilter = cat;
+  document.querySelectorAll('[data-fcat]').forEach(b=>b.classList.toggle('active', b.getAttribute('data-fcat')===cat));
+  renderFardoList();
+}
+function renderFardoList() {
+  const search = (document.getElementById('adminSearch')?.value||'').toLowerCase();
+  let items = getFardos();
+  if(adminFilter==='agotado') items=items.filter(f=>f.agotado);
+  else if(adminFilter!=='all') items=items.filter(f=>f.category===adminFilter);
+  if(search) items=items.filter(f=>(f.name||'').toLowerCase().includes(search));
+  items = [...items].reverse();
+
+  const typeLabels = {primera:'⭐ 1ª',segunda:'✅ 2ª',tercera:'📦 3ª',toallas:'🛁 Toallas'};
+  const el = document.getElementById('fardoListEl');
+  if(items.length===0) { el.innerHTML='<div class="no-items">📦 No hay fardos en esta categoría.</div>'; return; }
+  el.innerHTML = items.map(f=>`
+    <div class="fardo-row ${f.agotado?'agotado-row':''}">
+      <div class="fardo-thumb">${f.image?`<img src="${f.image}" alt="">`:' 📦'}</div>
+      <div class="fardo-row-info">
+        <div class="fardo-row-name">${f.name}</div>
+        <div class="fardo-row-meta">
+          ${typeLabels[f.tipo]||''} ${f.category?'· '+f.category:''} ${f.peso?'· '+f.peso+'kg':''} ${f.branch?'· '+f.branch:''}
+          ${f.agotado?'<span class="chip agotado">AGOTADO</span>':''}
+          ${f.isNew?'<span class="chip new">NUEVO</span>':''}
+          ${f.featured?'<span class="chip feat">⭐</span>':''}
+        </div>
+      </div>
+      <div class="fardo-row-price">$${Number(f.price||0).toLocaleString('es-CL')}</div>
+      <div class="row-actions">
+        <button class="icon-btn" onclick="toggleAgotado(${f.id})" title="${f.agotado?'Marcar disponible':'Marcar agotado'}">${f.agotado?'♻️':'🔴'}</button>
+        <button class="icon-btn" onclick="editFardo(${f.id})" title="Editar">✏️</button>
+        <button class="icon-btn del" onclick="deleteFardo(${f.id})" title="Eliminar">🗑️</button>
+      </div>
+    </div>`).join('');
+  updateSidebarStats();
+}
+
+// ── Save / Edit ──
+let currentImg = '';
+function handleImg(event) {
+  const file = event.target.files[0]; if(!file) return;
+  if(file.size>5*1024*1024) { showToast('Imagen muy grande (máx 5MB)','error'); return; }
+  const r = new FileReader();
+  r.onload = e => {
+    currentImg = e.target.result;
+    const p = document.getElementById('imgPreview');
+    p.src=currentImg; p.style.display='block';
+    document.getElementById('uploadPh').style.display='none';
+  };
+  r.readAsDataURL(file);
+}
+function resetImg() {
+  const p = document.getElementById('imgPreview');
+  p.src=''; p.style.display='none';
+  document.getElementById('uploadPh').style.display='block';
+  document.getElementById('imageInput').value='';
+  currentImg='';
+}
+function saveFardo() {
+  const name = document.getElementById('fName').value.trim();
+  const price = document.getElementById('fPrice').value;
+  const tipo = document.getElementById('fTipo').value;
+  const category = document.getElementById('fCategory').value;
+  if(!name||!price||!tipo||!category) { showToast('Nombre, precio, tipo y categoría son obligatorios','error'); return; }
+  const editId = document.getElementById('editId').value;
+  let items = getFardos();
+  const data = {
+    id: editId ? Number(editId) : Date.now(),
+    name, price:Number(price), tipo, category,
+    peso: document.getElementById('fPeso').value || null,
+    branch: document.getElementById('fBranch').value,
+    qty: document.getElementById('fQty').value || null,
+    description: document.getElementById('fDesc').value.trim(),
+    image: currentImg || (editId ? (items.find(f=>f.id===Number(editId))?.image||'') : ''),
+    isNew: document.getElementById('tNew').classList.contains('on'),
+    featured: document.getElementById('tFeat').classList.contains('on'),
+    agotado: document.getElementById('tAgotado').classList.contains('on'),
+  };
+  if(editId) {
+    const idx = items.findIndex(f=>f.id===Number(editId));
+    if(idx>=0) { items[idx]=data; addActivity('edit',`Editado: ${name}`); }
+  } else {
+    items.push(data);
+    addActivity('add',`Añadido: ${name}`);
+  }
+  saveFardos(items);
+  showToast(editId?'✅ Fardo actualizado':'✅ Fardo añadido');
+  clearForm(); showTab('fardos'); renderFardoList();
+}
+function editFardo(id) {
+  const f = getFardos().find(x=>x.id===id); if(!f) return;
+  showTab('add');
+  document.getElementById('formTitle').textContent = '✏️ Editar Fardo';
+  document.getElementById('editId').value = f.id;
+  document.getElementById('fName').value = f.name;
+  document.getElementById('fPrice').value = f.price;
+  document.getElementById('fTipo').value = f.tipo;
+  document.getElementById('fCategory').value = f.category;
+  document.getElementById('fPeso').value = f.peso||'';
+  document.getElementById('fBranch').value = f.branch||'';
+  document.getElementById('fQty').value = f.qty||'';
+  document.getElementById('fDesc').value = f.description||'';
+  if(f.isNew) document.getElementById('tNew').classList.add('on'); else document.getElementById('tNew').classList.remove('on');
+  if(f.featured) document.getElementById('tFeat').classList.add('on'); else document.getElementById('tFeat').classList.remove('on');
+  if(f.agotado) document.getElementById('tAgotado').classList.add('on'); else document.getElementById('tAgotado').classList.remove('on');
+  currentImg='';
+  if(f.image) {
+    const p=document.getElementById('imgPreview'); p.src=f.image; p.style.display='block';
+    document.getElementById('uploadPh').style.display='none';
+  } else resetImg();
+}
+function clearForm() {
+  document.getElementById('editId').value='';
+  document.getElementById('formTitle').textContent='➕ Nuevo Fardo';
+  ['fName','fPrice','fPeso','fQty','fDesc'].forEach(id=>document.getElementById(id).value='');
+  ['fTipo','fCategory','fBranch'].forEach(id=>document.getElementById(id).value='');
+  ['tNew','tFeat','tAgotado'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  resetImg();
+}
+function deleteFardo(id) {
+  const f = getFardos().find(x=>x.id===id);
+  if(!confirm(`¿Eliminar "${f?.name}"?`)) return;
+  saveFardos(getFardos().filter(f=>f.id!==id));
+  addActivity('del',`Eliminado: ${f?.name||id}`);
+  showToast('🗑️ Fardo eliminado');
+  renderFardoList();
+}
+function toggleAgotado(id) {
+  const items = getFardos();
+  const f = items.find(x=>x.id===id); if(!f) return;
+  f.agotado=!f.agotado;
+  saveFardos(items);
+  addActivity('sold',`${f.agotado?'Agotado':'Disponible'}: ${f.name}`);
+  showToast(f.agotado?'🔴 Marcado agotado':'✅ Marcado disponible');
+  renderFardoList();
+}
+
+// ── Branches ──
+function renderBranchEditor() {
+  const branches = getBranches();
+  document.getElementById('branchEditor').innerHTML = branches.map((b,i)=>`
+    <div class="branch-edit-row">
+      <div style="font-size:0.73rem;font-weight:700;color:var(--green);margin-bottom:6px">SUCURSAL ${i+1} — ${b.city}</div>
+      <input type="text" id="br-name-${i}" value="${b.name}" placeholder="Nombre">
+      <input type="text" id="br-addr-${i}" value="${b.address}" placeholder="Dirección completa">
+      <input type="text" id="br-phone-${i}" value="${b.phone}" placeholder="+56912345678">
+    </div>`).join('');
+}
+function saveBranches() {
+  const branches = getBranches();
+  const updated = branches.map((b,i)=>({...b, name:document.getElementById('br-name-'+i).value, address:document.getElementById('br-addr-'+i).value, phone:document.getElementById('br-phone-'+i).value}));
+  saveBranchData(updated);
+  updateBranchSelect();
+  showToast('✅ Sucursales guardadas');
+}
+function updateBranchSelect() {
+  const sel = document.getElementById('fBranch');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Sin asignar —</option>' +
+    getBranches().map(b=>`<option value="${b.name}" ${cur===b.name?'selected':''}>${b.name}</option>`).join('');
+}
+
+// ── Logo ──
+let tempLogo='';
+function loadLogoAdmin() {
+  const logo = localStorage.getItem('roma_logo')||'';
+  const img=document.getElementById('logoPreview'); const ph=document.getElementById('logoPh');
+  if(logo) { img.src=logo; img.classList.add('show'); ph.style.display='none'; }
+  else { img.classList.remove('show'); ph.style.display='flex'; }
+}
+function handleLogo(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    tempLogo=e.target.result;
+    const img=document.getElementById('logoPreview'); img.src=tempLogo; img.classList.add('show');
+    document.getElementById('logoPh').style.display='none';
+  };
+  r.readAsDataURL(file);
+}
+function saveLogo() {
+  if(!tempLogo) { showToast('Selecciona una imagen primero','error'); return; }
+  localStorage.setItem('roma_logo',tempLogo); showToast('✅ Logo guardado'); tempLogo='';
+}
+function removeLogo() { localStorage.removeItem('roma_logo'); tempLogo=''; loadLogoAdmin(); showToast('🗑️ Logo eliminado'); }
+
+// ── Export / Import ──
+function exportData() {
+  const d={fardos:getFardos(), branches:getBranches()};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.download='roma-backup.json'; a.click(); showToast('📤 Exportado');
+}
+function importData(event) {
+  const file=event.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try {
+      const d=JSON.parse(e.target.result);
+      if(d.fardos) saveFardos(d.fardos);
+      if(d.branches) saveBranchData(d.branches);
+      renderFardoList(); updateBranchSelect(); showToast('📥 Importado');
+    } catch { showToast('Error al importar','error'); }
+  };
+  r.readAsText(file); event.target.value='';
+}
+function clearAll() {
+  if(!confirm('¿Borrar TODOS los fardos?')) return;
+  saveFardos([]); renderFardoList(); showToast('🗑️ Todo eliminado');
+}
+
+// ── Init ──
+function init() { updateBranchSelect(); renderAnalytics(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Importadora Roma — Inventario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green:#2D7D46;--green-light:#3DA05A;--green-dark:#1E5C32;
+  --green-glow:rgba(45,125,70,0.10);--green-pale:#E8F5EC;
+  --accent:#F0C040;
+  --bg:#F7F9F7;--bg2:#EEF3EF;--surface:#FFFFFF;
+  --text:#131A14;--text2:#5A6E5C;--border:#D6E4D9;
+  --danger:#E74C3C;--warning:#F39C12;--info:#2980B9;--success:#27AE60;
+  --radius:12px;--shadow:0 4px 20px rgba(0,0,0,0.07);
+}
+[data-theme="dark"]{
+  --bg:#0D1410;--bg2:#131C15;--surface:#1A261C;
+  --text:#E8F2E9;--text2:#7FA882;--border:#2A3D2D;
+  --green-pale:#1A2E1D;--shadow:0 4px 20px rgba(0,0,0,0.4);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s;min-height:100vh;}
+
+/* LOGIN */
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--green-dark),var(--green),var(--green-light));}
+.login-box{background:var(--surface);border-radius:20px;padding:2.5rem;width:340px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.25);}
+.login-logo{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:900;color:var(--green);margin-bottom:.2rem;}
+.login-sub{font-size:.78rem;color:var(--text2);margin-bottom:2rem;}
+.login-box input{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:10px;font-family:'Outfit',sans-serif;font-size:.88rem;background:var(--bg);color:var(--text);outline:none;margin-bottom:10px;transition:border-color .2s;}
+.login-box input:focus{border-color:var(--green);}
+.btn-green{background:var(--green);border:none;border-radius:10px;color:#fff;font-family:'Outfit',sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;padding:12px;width:100%;transition:all .2s;}
+.btn-green:hover{background:var(--green-dark);}
+.login-err{color:var(--danger);font-size:.8rem;margin-top:8px;display:none;}
+
+/* MAIN */
+#appWrap{display:none;}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;height:62px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow);}
+.h-logo{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:900;color:var(--green);}
+.h-logo span{font-size:.65rem;color:var(--text2);font-family:'Outfit',sans-serif;font-weight:400;margin-left:8px;text-transform:uppercase;letter-spacing:1px;}
+.h-btns{display:flex;gap:8px;align-items:center;}
+.btn-sm{padding:6px 14px;border-radius:20px;font-size:.8rem;font-family:'Outfit',sans-serif;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--bg2);color:var(--text);transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:5px;}
+.btn-sm:hover{border-color:var(--green);color:var(--green);}
+.btn-sm.primary{background:var(--green);border-color:var(--green);color:#fff;}
+.btn-sm.primary:hover{background:var(--green-dark);}
+.btn-sm.danger{background:var(--danger);border-color:var(--danger);color:#fff;}
+.btn-sm.warning{background:var(--warning);border-color:var(--warning);color:#fff;}
+
+/* LAYOUT */
+.main-body{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 62px);}
+@media(max-width:860px){.main-body{grid-template-columns:1fr;}}
+
+/* SIDEBAR */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 1rem;position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;}
+.sidebar-logo{display:flex;align-items:center;gap:10px;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);}
+.s-logo-img{width:40px;height:40px;border-radius:8px;object-fit:contain;border:2px solid var(--green);display:none;}
+.s-logo-img.show{display:block;}
+.s-logo-name{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:900;color:var(--green);}
+.s-logo-sub{font-size:.65rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px;}
+
+.nav-section{margin-bottom:1.2rem;}
+.nav-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text2);margin-bottom:.5rem;padding:0 6px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:500;color:var(--text2);transition:all .2s;margin-bottom:2px;}
+.nav-item:hover{background:var(--bg2);color:var(--text);}
+.nav-item.active{background:var(--green-glow);color:var(--green);font-weight:600;}
+.nav-item .nav-count{margin-left:auto;background:var(--bg2);border-radius:20px;padding:1px 8px;font-size:.7rem;font-weight:700;}
+.nav-item.active .nav-count{background:var(--green);color:#fff;}
+
+.sidebar-stats{background:var(--bg2);border-radius:10px;padding:12px;margin-top:1rem;}
+.ss-title{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:8px;}
+.ss-row{display:flex;justify-content:space-between;font-size:.8rem;padding:4px 0;border-bottom:1px solid var(--border);}
+.ss-row:last-child{border-bottom:none;}
+.ss-val{font-weight:700;color:var(--green);}
+
+/* CONTENT */
+.content{padding:2rem;flex:1;}
+
+/* TOP BAR */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.page-title{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:900;margin-right:auto;}
+.search-wrap{position:relative;flex:1;max-width:320px;}
+.search-wrap input{width:100%;padding:9px 16px 9px 36px;border:1.5px solid var(--border);border-radius:30px;font-family:'Outfit',sans-serif;font-size:.85rem;background:var(--surface);color:var(--text);outline:none;transition:border-color .2s;}
+.search-wrap input:focus{border-color:var(--green);}
+.search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.9rem;opacity:.5;}
+
+/* LANG TOGGLE */
+.lang-toggle{display:flex;gap:3px;background:var(--bg2);border-radius:20px;padding:3px;}
+.lang-btn{background:none;border:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:.72rem;font-weight:700;color:var(--text2);padding:4px 10px;border-radius:16px;transition:all .2s;}
+.lang-btn.active{background:var(--green);color:#fff;}
+
+/* FILTERS ROW */
+.filters-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.2rem;align-items:center;}
+.filter-chip{padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all .2s;}
+.filter-chip:hover{border-color:var(--green);color:var(--green);}
+.filter-chip.active{background:var(--green);border-color:var(--green);color:#fff;}
+.filter-label{font-size:.75rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+
+/* TABLE */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+.table-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.table-count{font-size:.82rem;color:var(--text2);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--bg2);}
+th{padding:11px 14px;text-align:left;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text2);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+th:hover{color:var(--green);}
+th .sort-ico{opacity:.4;margin-left:3px;font-size:.65rem;}
+th.sorted .sort-ico{opacity:1;color:var(--green);}
+td{padding:10px 14px;border-bottom:1px solid var(--border);font-size:.85rem;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--green-glow);}
+tr.zero-stock td{opacity:.5;}
+
+.prod-names{display:flex;flex-direction:column;gap:2px;}
+.prod-esp{font-weight:600;font-size:.88rem;}
+.prod-eng{font-size:.75rem;color:var(--text2);font-style:italic;}
+.prod-eng.primary-lang{font-size:.88rem;font-weight:600;color:var(--text);font-style:normal;}
+.prod-esp.secondary-lang{font-size:.75rem;color:var(--text2);font-weight:400;}
+
+.stock-cell{display:flex;flex-wrap:wrap;gap:4px;}
+.stock-badge{display:inline-flex;align-items:center;gap:3px;background:var(--green-pale);color:var(--green-dark);border-radius:6px;padding:2px 8px;font-size:.72rem;font-weight:700;white-space:nowrap;}
+.stock-badge.p20{background:#E3F4E8;color:#1A6B32;}
+.stock-badge.s20{background:#FEF9E7;color:#8A6D00;}
+.stock-badge.p30{background:#EAF4FB;color:#1A5276;}
+.stock-badge.s30{background:#F9EBF8;color:#7B2F7D;}
+.stock-badge.p45{background:#FDEBD0;color:#9A4000;}
+.stock-badge.s45{background:#FDEDEC;color:#922B21;}
+.stock-badge.t45{background:#EBF5FB;color:#154360;}
+.stock-badge.zero{background:var(--bg2);color:var(--text2);opacity:.6;}
+.stock-total{font-family:'Fraunces',serif;font-size:.95rem;font-weight:900;color:var(--green);}
+.stock-total.zero{color:var(--text2);}
+
+.notes-badge{background:var(--accent);color:#5a4000;border-radius:6px;padding:2px 8px;font-size:.7rem;font-weight:700;}
+
+.action-btns{display:flex;gap:4px;}
+.icon-btn{width:30px;height:30px;border-radius:7px;border:1.5px solid var(--border);background:var(--bg2);cursor:pointer;font-size:.85rem;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.icon-btn:hover{border-color:var(--green);background:var(--green-glow);}
+.icon-btn.del:hover{border-color:var(--danger);background:rgba(231,76,60,.1);}
+
+/* FORM PANEL */
+.form-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:1.5rem;box-shadow:var(--shadow);}
+.fp-title{font-family:'Fraunces',serif;font-size:1.1rem;margin-bottom:1.2rem;padding-bottom:.8rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fp-group{display:flex;flex-direction:column;gap:4px;}
+.fp-group.full{grid-column:1/-1;}
+.fp-group label{font-size:.72rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;}
+.fp-group input,.fp-group select,.fp-group textarea{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Outfit',sans-serif;font-size:.85rem;background:var(--bg);color:var(--text);outline:none;transition:border-color .2s;width:100%;}
+.fp-group input:focus,.fp-group select:focus,.fp-group textarea:focus{border-color:var(--green);}
+.stock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:4px;}
+.stock-input-wrap{background:var(--bg2);border-radius:8px;padding:8px 10px;}
+.stock-input-wrap label{font-size:.68rem;font-weight:700;color:var(--text2);text-transform:uppercase;display:block;margin-bottom:4px;}
+.stock-input-wrap input{padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-family:'Outfit',sans-serif;font-size:.85rem;background:var(--surface);color:var(--text);outline:none;width:100%;transition:border-color .2s;}
+.stock-input-wrap input:focus{border-color:var(--green);}
+
+/* IMPORT ZONE */
+.import-zone{border:2px dashed var(--border);border-radius:12px;padding:2rem;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.import-zone:hover{border-color:var(--green);background:var(--green-glow);}
+.import-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:none;padding:0;}
+.import-icon{font-size:2.5rem;margin-bottom:.6rem;}
+.import-text{font-size:.85rem;color:var(--text2);line-height:1.6;}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:1.5rem;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;text-align:center;box-shadow:var(--shadow);}
+.kpi-val{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:900;color:var(--green);line-height:1;}
+.kpi-lbl{font-size:.68rem;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-top:4px;}
+.kpi.accent .kpi-val{color:var(--accent);}
+.kpi.info .kpi-val{color:var(--info);}
+.kpi.danger .kpi-val{color:var(--danger);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--text);color:var(--bg);border-radius:30px;padding:11px 22px;font-size:.85rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:1000;transition:transform .3s;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.ok{background:var(--success);color:#fff;}
+.toast.err{background:var(--danger);color:#fff;}
+.toast.warn{background:var(--warning);color:#fff;}
+
+/* EMPTY */
+.empty{text-align:center;padding:4rem;color:var(--text2);}
+.empty .ei{font-size:3rem;margin-bottom:.8rem;}
+
+/* DARK TOGGLE */
+.dark-btn{background:var(--bg2);border:none;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;transition:all .2s;color:var(--text);}
+.dark-btn:hover{background:var(--green-glow);}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1rem;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:18px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.3);padding:1.8rem;position:relative;}
+.modal-close{position:absolute;top:14px;right:14px;background:var(--bg2);border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;}
+.modal-title{font-family:'Fraunces',serif;font-size:1.2rem;margin-bottom:1.2rem;padding-bottom:.8rem;border-bottom:1px solid var(--border);}
+
+@media(max-width:600px){
+  .content{padding:1rem;}
+  .fp-grid{grid-template-columns:1fr;}
+  table{font-size:.78rem;}
+  th,td{padding:8px;}
+  .kpi-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">Importadora Roma</div>
+    <div class="login-sub">Sistema de Inventario</div>
+    <input type="text" id="lu" placeholder="Usuario" autocomplete="off">
+    <input type="password" id="lp" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-green" onclick="doLogin()">Ingresar</button>
+    <div class="login-err" id="lerr">Usuario o contraseña incorrectos</div>
+    <div style="margin-top:1rem;font-size:.72rem;color:var(--text2)">admin / roma2025</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appWrap">
+  <header>
+    <div class="h-logo">Roma <span>Inventario</span></div>
+    <div class="h-btns">
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('es')">ES</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="dark-btn" id="darkBtn" onclick="toggleDark()">🌙</button>
+      <a href="roma_admin.html" class="btn-sm" target="_blank">📦 Admin</a>
+      <a href="roma_index.html" class="btn-sm primary" target="_blank">🌐 Sitio</a>
+      <button class="btn-sm danger" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="main-body">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <img id="sidebarLogo" class="s-logo-img" src="" alt="">
+        <div>
+          <div class="s-logo-name">Roma</div>
+          <div class="s-logo-sub">Inventario</div>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">Vistas</div>
+        <div class="nav-item active" onclick="setView('table')" id="nav-table">📋 <span data-i18n="nav_all_products">Todos los Productos</span> <span class="nav-count" id="nc-all">0</span></div>
+        <div class="nav-item" onclick="setView('add')" id="nav-add">➕ <span data-i18n="nav_add">Añadir Producto</span></div>
+        <div class="nav-item" onclick="setView('import')" id="nav-import">📥 <span data-i18n="nav_import">Importar Excel</span></div>
+        <div class="nav-item" onclick="setView('stats')" id="nav-stats">📊 <span data-i18n="nav_stats">Estadísticas</span></div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label" data-i18n="sidebar_types">Por Tipo</div>
+        <div class="nav-item" onclick="filterType('primera')" data-type="primera">⭐ 1ª Cal · 20kg <span class="nav-count" id="nc-primera">0</span></div>
+        <div class="nav-item" onclick="filterType('segunda')" data-type="segunda">✅ 2ª Cal · 20kg <span class="nav-count" id="nc-segunda">0</span></div>
+        <div class="nav-item" onclick="filterType('primera_30')" data-type="primera_30">⭐ 1ª Cal · 30kg <span class="nav-count" id="nc-primera_30">0</span></div>
+        <div class="nav-item" onclick="filterType('segunda_30')" data-type="segunda_30">✅ 2ª Cal · 30kg <span class="nav-count" id="nc-segunda_30">0</span></div>
+        <div class="nav-item" onclick="filterType('primera_45')" data-type="primera_45">⭐ 1ª Cal · 45kg <span class="nav-count" id="nc-primera_45">0</span></div>
+        <div class="nav-item" onclick="filterType('segunda_45')" data-type="segunda_45">✅ 2ª Cal · 45kg <span class="nav-count" id="nc-segunda_45">0</span></div>
+        <div class="nav-item" onclick="filterType('tercera_45')" data-type="tercera_45">📦 3ª Cal · 45kg <span class="nav-count" id="nc-tercera_45">0</span></div>
+        <div class="nav-item" onclick="filterType('sin_stock')" data-type="sin_stock">⚪ <span data-i18n="sidebar_nostock">Sin Stock</span> <span class="nav-count" id="nc-sin_stock">0</span></div>
+      </div>
+
+      <div class="sidebar-stats" id="sidebarStats">
+        <div class="ss-title" data-i18n="sidebar_summary">Resumen</div>
+        <div class="ss-row"><span data-i18n="ss_total">Total ítems</span><span class="ss-val" id="ss-total">0</span></div>
+        <div class="ss-row"><span data-i18n="ss_with_stock">Con stock</span><span class="ss-val" id="ss-with">0</span></div>
+        <div class="ss-row"><span data-i18n="ss_total_units">Total fardos</span><span class="ss-val" id="ss-units">0</span></div>
+      </div>
+    </aside>
+
+    <!-- CONTENT -->
+    <main class="content">
+
+      <!-- TABLE VIEW -->
+      <div id="view-table">
+        <div class="topbar">
+          <h1 class="page-title" data-i18n="title_inventory">Inventario</h1>
+          <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input type="text" id="searchInput" placeholder="Buscar producto..." oninput="renderTable()" data-i18n-ph="search_ph">
+          </div>
+          <button class="btn-sm" onclick="exportToCSV()">📤 CSV</button>
+          <button class="btn-sm primary" onclick="setView('add');clearForm()">➕ <span data-i18n="btn_add">Añadir</span></button>
+        </div>
+
+        <div class="filters-row">
+          <span class="filter-label" data-i18n="filter_show">Mostrar:</span>
+          <button class="filter-chip active" onclick="setStockFilter('all')" data-sf="all" data-i18n="filter_all">Todos</button>
+          <button class="filter-chip" onclick="setStockFilter('with')" data-sf="with" data-i18n="filter_with_stock">Con stock</button>
+          <button class="filter-chip" onclick="setStockFilter('without')" data-sf="without" data-i18n="filter_no_stock">Sin stock</button>
+          <button class="filter-chip" onclick="setStockFilter('notes')" data-sf="notes" data-i18n="filter_notes">Con notas</button>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-head">
+            <span class="table-count" id="tableCount">0 productos</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn-sm" onclick="exportToCSV()">📤 CSV</button>
+              <button class="btn-sm warning" onclick="exportToExcel()">📊 Excel</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table id="mainTable">
+              <thead>
+                <tr>
+                  <th onclick="sortBy('name')" data-i18n="th_product">Producto <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('p20')" class="hide-sm">1ª 20kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('s20')" class="hide-sm">2ª 20kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('p30')" class="hide-xs">1ª 30kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('s30')" class="hide-xs">2ª 30kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('p45')" class="hide-xs">1ª 45kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('s45')" class="hide-xs">2ª 45kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('t45')" class="hide-xs">3ª 45kg <span class="sort-ico">↕</span></th>
+                  <th onclick="sortBy('total')">Total <span class="sort-ico">↕</span></th>
+                  <th data-i18n="th_price">Precio</th>
+                  <th data-i18n="th_actions">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADD / EDIT VIEW -->
+      <div id="view-add" style="display:none">
+        <div class="topbar">
+          <h1 class="page-title" id="formTitle" data-i18n="title_add">Añadir Producto</h1>
+          <button class="btn-sm" onclick="setView('table')">← <span data-i18n="btn_back">Volver</span></button>
+        </div>
+        <div class="form-panel">
+          <input type="hidden" id="editId">
+          <div class="fp-grid">
+            <div class="fp-group">
+              <label data-i18n="lbl_name_es">Nombre en Español</label>
+              <input type="text" id="fEsp" placeholder="Ej: PANTALON JEANS MUJER">
+            </div>
+            <div class="fp-group">
+              <label data-i18n="lbl_name_en">Nombre en Inglés</label>
+              <input type="text" id="fEng" placeholder="Ex: LADIES JEANS PANTS" required>
+            </div>
+            <div class="fp-group">
+              <label data-i18n="lbl_price">Precio (CLP)</label>
+              <input type="number" id="fPrice" placeholder="Ej: 45000" min="0">
+            </div>
+            <div class="fp-group">
+              <label data-i18n="lbl_notes">Notas</label>
+              <input type="text" id="fNotes" placeholder="Observaciones...">
+            </div>
+            <div class="fp-group full">
+              <label data-i18n="lbl_stock">Stock por Tipo de Fardo</label>
+              <div class="stock-grid">
+                <div class="stock-input-wrap">
+                  <label>⭐ 1ª Cal · 20kg</label>
+                  <input type="number" id="s_primera_20" min="0" placeholder="0">
+                </div>
+                <div class="stock-input-wrap">
+                  <label>✅ 2ª Cal · 20kg</label>
+                  <input type="number" id="s_segunda_20" min="0" placeholder="0">
+                </div>
+                <div class="stock-input-wrap">
+                  <label>⭐ 1ª Cal · 30kg</label>
+                  <input type="number" id="s_primera_30" min="0" placeholder="0">
+                </div>
+                <div class="stock-input-wrap">
+                  <label>✅ 2ª Cal · 30kg</label>
+                  <input type="number" id="s_segunda_30" min="0" placeholder="0">
+                </div>
+                <div class="stock-input-wrap">
+                  <label>⭐ 1ª Cal · 45kg</label>
+                  <input type="number" id="s_primera_45" min="0" placeholder="0">
+                </div>
+                <div class="stock-input-wrap">
+                  <label>✅ 2ª Cal · 45kg</label>
+                  <input type="number" id="s_segunda_45" min="0" placeholder="0">
+                </div>
+                <div class="stock-input-wrap">
+                  <label>📦 3ª Cal · 45kg</label>
+                  <input type="number" id="s_tercera_45" min="0" placeholder="0">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:1.2rem">
+            <button class="btn-green" style="flex:1;padding:12px" onclick="saveItem()">💾 <span data-i18n="btn_save">Guardar</span></button>
+            <button class="btn-sm" onclick="clearForm()" style="padding:12px 20px" data-i18n="btn_clear">Limpiar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- IMPORT VIEW -->
+      <div id="view-import" style="display:none">
+        <div class="topbar">
+          <h1 class="page-title" data-i18n="title_import">Importar desde Excel</h1>
+          <button class="btn-sm" onclick="setView('table')">← <span data-i18n="btn_back">Volver</span></button>
+        </div>
+        <div class="form-panel">
+          <div class="fp-title">📥 <span data-i18n="import_title">Cargar archivo Excel (.xlsx)</span></div>
+          <div class="import-zone" id="importZone">
+            <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)">
+            <div class="import-icon">📊</div>
+            <div class="import-text">
+              <strong data-i18n="import_drag">Haz clic o arrastra tu archivo Excel aquí</strong><br>
+              <span data-i18n="import_format">Formato esperado: columna A = ESP, columna B = Producto (EN), columnas C–I = stock por tipo</span>
+            </div>
+          </div>
+          <div id="importPreview" style="margin-top:1rem;display:none"></div>
+          <div style="margin-top:1rem;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-sm warning" onclick="document.getElementById('excelInput').click()">📂 <span data-i18n="btn_choose_file">Elegir Archivo</span></button>
+            <button class="btn-sm danger" onclick="clearAll()" data-i18n="btn_clear_all">🗑️ Borrar todo el inventario</button>
+            <button class="btn-sm" onclick="exportJSON()">📤 Exportar JSON</button>
+          </div>
+        </div>
+
+        <div class="form-panel" style="margin-top:1rem">
+          <div class="fp-title">ℹ️ <span data-i18n="format_guide">Formato del Excel</span></div>
+          <p style="font-size:.85rem;color:var(--text2);line-height:1.7">
+            • <strong>Fila 1:</strong> Título (ignorada)<br>
+            • <strong>Fila 2:</strong> Encabezados (ignorada)<br>
+            • <strong>Col A:</strong> Nombre en Español<br>
+            • <strong>Col B:</strong> Nombre en Inglés (obligatorio)<br>
+            • <strong>Col C:</strong> Stock 1ª Calidad 20kg<br>
+            • <strong>Col D:</strong> Stock 2ª Calidad 20kg<br>
+            • <strong>Col E:</strong> Stock 1ª Calidad 30kg<br>
+            • <strong>Col F:</strong> Stock 2ª Calidad 30kg<br>
+            • <strong>Col G:</strong> Stock 1ª Calidad 45kg<br>
+            • <strong>Col H:</strong> Stock 2ª Calidad 45kg<br>
+            • <strong>Col I:</strong> Stock 3ª Calidad 45kg
+          </p>
+        </div>
+      </div>
+
+      <!-- STATS VIEW -->
+      <div id="view-stats" style="display:none">
+        <div class="topbar">
+          <h1 class="page-title" data-i18n="title_stats">Estadísticas</h1>
+          <button class="btn-sm" onclick="setView('table')">← <span data-i18n="btn_back">Volver</span></button>
+        </div>
+        <div class="kpi-row" id="statsKpis"></div>
+        <div class="form-panel">
+          <div class="fp-title">📦 <span data-i18n="stats_by_type">Fardos por Tipo</span></div>
+          <div id="statsTypeChart"></div>
+        </div>
+        <div class="form-panel" style="margin-top:1rem">
+          <div class="fp-title">🏆 <span data-i18n="top_products">Top 15 Productos con Mayor Stock</span></div>
+          <div id="statsTopList"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" onclick="closeEditModal(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('editModal').classList.remove('open')">✕</button>
+    <div class="modal-title" id="editModalTitle">Editar Producto</div>
+    <div class="fp-grid">
+      <div class="fp-group"><label data-i18n="lbl_name_es">Nombre ES</label><input type="text" id="me_esp"></div>
+      <div class="fp-group"><label data-i18n="lbl_name_en">Nombre EN</label><input type="text" id="me_eng"></div>
+      <div class="fp-group"><label data-i18n="lbl_price">Precio (CLP)</label><input type="number" id="me_price" min="0"></div>
+      <div class="fp-group"><label data-i18n="lbl_notes">Notas</label><input type="text" id="me_notes"></div>
+      <div class="fp-group full">
+        <label data-i18n="lbl_stock">Stock</label>
+        <div class="stock-grid">
+          <div class="stock-input-wrap"><label>⭐ 1ª 20kg</label><input type="number" id="me_p20" min="0"></div>
+          <div class="stock-input-wrap"><label>✅ 2ª 20kg</label><input type="number" id="me_s20" min="0"></div>
+          <div class="stock-input-wrap"><label>⭐ 1ª 30kg</label><input type="number" id="me_p30" min="0"></div>
+          <div class="stock-input-wrap"><label>✅ 2ª 30kg</label><input type="number" id="me_s30" min="0"></div>
+          <div class="stock-input-wrap"><label>⭐ 1ª 45kg</label><input type="number" id="me_p45" min="0"></div>
+          <div class="stock-input-wrap"><label>✅ 2ª 45kg</label><input type="number" id="me_s45" min="0"></div>
+          <div class="stock-input-wrap"><label>📦 3ª 45kg</label><input type="number" id="me_t45" min="0"></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:1.2rem">
+      <button class="btn-green" style="flex:1;padding:12px" onclick="saveEdit()">💾 <span data-i18n="btn_save">Guardar</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── TRANSLATIONS ──
+const i18n = {
+  es: {
+    nav_all_products:'Todos los Productos', nav_add:'Añadir Producto',
+    nav_import:'Importar Excel', nav_stats:'Estadísticas',
+    sidebar_types:'Por Tipo', sidebar_nostock:'Sin Stock',
+    sidebar_summary:'Resumen', ss_total:'Total ítems',
+    ss_with_stock:'Con stock', ss_total_units:'Total fardos',
+    title_inventory:'Inventario', title_add:'Añadir Producto',
+    title_import:'Importar Excel', title_stats:'Estadísticas',
+    th_product:'Producto', th_price:'Precio', th_actions:'Acciones',
+    filter_show:'Mostrar:', filter_all:'Todos', filter_with_stock:'Con stock',
+    filter_no_stock:'Sin stock', filter_notes:'Con notas',
+    lbl_name_es:'Nombre en Español', lbl_name_en:'Nombre en Inglés',
+    lbl_price:'Precio (CLP)', lbl_notes:'Notas', lbl_stock:'Stock por Tipo',
+    btn_add:'Añadir', btn_back:'Volver', btn_save:'Guardar',
+    btn_clear:'Limpiar', btn_clear_all:'Borrar todo',
+    btn_choose_file:'Elegir Archivo',
+    import_title:'Cargar archivo Excel (.xlsx)',
+    import_drag:'Haz clic o arrastra tu archivo Excel aquí',
+    import_format:'Formato: col A=ESP, col B=EN, cols C-I=stock',
+    format_guide:'Formato del Excel',
+    stats_by_type:'Fardos por Tipo',
+    top_products:'Top 15 con Mayor Stock',
+    search_ph:'Buscar producto...',
+    count_items:'productos', no_stock_label:'Sin stock',
+    notes_label:'Nota'
+  },
+  en: {
+    nav_all_products:'All Products', nav_add:'Add Product',
+    nav_import:'Import Excel', nav_stats:'Statistics',
+    sidebar_types:'By Type', sidebar_nostock:'No Stock',
+    sidebar_summary:'Summary', ss_total:'Total items',
+    ss_with_stock:'With stock', ss_total_units:'Total bales',
+    title_inventory:'Inventory', title_add:'Add Product',
+    title_import:'Import Excel', title_stats:'Statistics',
+    th_product:'Product', th_price:'Price', th_actions:'Actions',
+    filter_show:'Show:', filter_all:'All', filter_with_stock:'With stock',
+    filter_no_stock:'No stock', filter_notes:'With notes',
+    lbl_name_es:'Spanish Name', lbl_name_en:'English Name',
+    lbl_price:'Price (CLP)', lbl_notes:'Notes', lbl_stock:'Stock by Bale Type',
+    btn_add:'Add', btn_back:'Back', btn_save:'Save',
+    btn_clear:'Clear', btn_clear_all:'Clear all',
+    btn_choose_file:'Choose File',
+    import_title:'Upload Excel file (.xlsx)',
+    import_drag:'Click or drag your Excel file here',
+    import_format:'Format: col A=ESP, col B=EN, cols C-I=stock',
+    format_guide:'Excel Format Guide',
+    stats_by_type:'Bales by Type',
+    top_products:'Top 15 Highest Stock',
+    search_ph:'Search product...',
+    count_items:'products', no_stock_label:'No stock',
+    notes_label:'Note'
+  }
+};
+let currentLang = 'es';
+
+function setLang(l) {
+  currentLang = l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent===l.toUpperCase()));
+  const t = i18n[l];
+  document.querySelectorAll('[data-i18n]').forEach(el => { if(t[el.getAttribute('data-i18n')]) el.textContent = t[el.getAttribute('data-i18n')]; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { if(t[el.getAttribute('data-i18n-ph')]) el.placeholder = t[el.getAttribute('data-i18n-ph')]; });
+  renderTable();
+}
+
+// ── AUTH ──
+function doLogin() {
+  if(document.getElementById('lu').value==='admin' && document.getElementById('lp').value==='roma2025') {
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('appWrap').style.display='block';
+    init();
+  } else { document.getElementById('lerr').style.display='block'; }
+}
+function logout() { document.getElementById('appWrap').style.display='none'; document.getElementById('loginScreen').style.display='flex'; }
+function toggleDark() { const d=document.documentElement.getAttribute('data-theme')==='dark'; document.documentElement.setAttribute('data-theme',d?'light':'dark'); document.getElementById('darkBtn').textContent=d?'🌙':'☀️'; }
+
+// ── STORAGE ──
+const STORE_KEY = 'roma_inventario';
+function getData() { try { return JSON.parse(localStorage.getItem(STORE_KEY)||'[]'); } catch(e){return[];} }
+function setData(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); syncToFardoSystem(d); }
+
+// Sync with roma admin panel (roma_fardos key is for fardo cards, inventario is separate)
+function syncToFardoSystem(data) {
+  // Keep inventario data also available as roma_inventario_sync for customer site
+  localStorage.setItem('roma_inventario_sync', JSON.stringify(data));
+}
+
+// ── VIEWS ──
+let currentView = 'table';
+function setView(v) {
+  currentView = v;
+  ['table','add','import','stats'].forEach(n => {
+    document.getElementById('view-'+n).style.display = n===v?'block':'none';
+    const navEl = document.getElementById('nav-'+n);
+    if(navEl) navEl.classList.toggle('active', n===v);
+  });
+  if(v==='stats') renderStats();
+}
+
+// ── SORT & FILTER ──
+let sortField = 'name', sortDir = 1;
+let stockFilter = 'all';
+let activeTypeFilter = null;
+
+function sortBy(f) {
+  if(sortField===f) sortDir*=-1; else { sortField=f; sortDir=1; }
+  renderTable();
+}
+function setStockFilter(f) {
+  stockFilter=f; activeTypeFilter=null;
+  document.querySelectorAll('[data-sf]').forEach(b=>b.classList.toggle('active',b.getAttribute('data-sf')===f));
+  document.querySelectorAll('[data-type]').forEach(b=>b.classList.remove('active'));
+  renderTable();
+}
+function filterType(t) {
+  activeTypeFilter = activeTypeFilter===t ? null : t;
+  stockFilter='all';
+  document.querySelectorAll('[data-sf]').forEach(b=>b.classList.toggle('active',b.getAttribute('data-sf')==='all'));
+  document.querySelectorAll('[data-type]').forEach(b=>b.classList.toggle('active',b.getAttribute('data-type')===activeTypeFilter));
+  setView('table'); renderTable();
+}
+
+function getTotalStock(item) { return Object.values(item.stock||{}).reduce((s,v)=>s+(v||0),0); }
+
+// ── RENDER TABLE ──
+function renderTable() {
+  let data = getData();
+  const t = i18n[currentLang];
+  const search = (document.getElementById('searchInput')?.value||'').toLowerCase();
+
+  // Filter
+  if(search) data = data.filter(d => (d.esp||'').toLowerCase().includes(search)||(d.eng||'').toLowerCase().includes(search));
+  if(stockFilter==='with') data = data.filter(d=>getTotalStock(d)>0);
+  if(stockFilter==='without') data = data.filter(d=>getTotalStock(d)===0);
+  if(stockFilter==='notes') data = data.filter(d=>d.notes&&d.notes.trim());
+  if(activeTypeFilter) {
+    if(activeTypeFilter==='sin_stock') data = data.filter(d=>getTotalStock(d)===0);
+    else if(activeTypeFilter==='primera') data = data.filter(d=>(d.stock?.primera_20||0)>0);
+    else if(activeTypeFilter==='segunda') data = data.filter(d=>(d.stock?.segunda_20||0)>0);
+    else data = data.filter(d=>(d.stock?.[activeTypeFilter]||0)>0);
+  }
+
+  // Sort
+  data.sort((a,b)=>{
+    let va, vb;
+    if(sortField==='name') { va=(currentLang==='es'?a.esp||a.eng:a.eng).toLowerCase(); vb=(currentLang==='es'?b.esp||b.eng:b.eng).toLowerCase(); }
+    else if(sortField==='total') { va=getTotalStock(a); vb=getTotalStock(b); }
+    else {
+      const map={p20:'primera_20',s20:'segunda_20',p30:'primera_30',s30:'segunda_30',p45:'primera_45',s45:'segunda_45',t45:'tercera_45'};
+      va=a.stock?.[map[sortField]]||0; vb=b.stock?.[map[sortField]]||0;
+    }
+    if(va<vb) return -sortDir; if(va>vb) return sortDir; return 0;
+  });
+
+  document.getElementById('tableCount').textContent = data.length + ' ' + (t.count_items||'productos');
+
+  const cols = [
+    {key:'primera_20',cls:'p20',lbl:'1ª 20'},
+    {key:'segunda_20',cls:'s20',lbl:'2ª 20'},
+    {key:'primera_30',cls:'p30',lbl:'1ª 30'},
+    {key:'segunda_30',cls:'s30',lbl:'2ª 30'},
+    {key:'primera_45',cls:'p45',lbl:'1ª 45'},
+    {key:'segunda_45',cls:'s45',lbl:'2ª 45'},
+    {key:'tercera_45',cls:'t45',lbl:'3ª 45'},
+  ];
+
+  const tbody = document.getElementById('tableBody');
+  if(!data.length) {
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty"><div class="ei">📦</div><p>No hay productos</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map(item => {
+    const total = getTotalStock(item);
+    const primName = currentLang==='es' ? (item.esp||item.eng) : item.eng;
+    const secName = currentLang==='es' ? item.eng : item.esp;
+    const stockCells = cols.map(c => {
+      const v = item.stock?.[c.key]||0;
+      return `<td class="hide-xs">${v>0?`<span class="stock-badge ${c.cls}">${c.lbl}: <strong>${v}</strong></span>`:`<span style="color:var(--text2);font-size:.72rem">—</span>`}</td>`;
+    }).join('');
+    return `<tr class="${total===0?'zero-stock':''}">
+      <td>
+        <div class="prod-names">
+          <span class="prod-esp">${primName}</span>
+          ${secName?`<span class="prod-eng" style="color:var(--text2);font-size:.73rem;font-style:italic">${secName}</span>`:''}
+          ${item.notes?`<span class="notes-badge">${item.notes}</span>`:''}
+        </div>
+      </td>
+      ${stockCells}
+      <td><span class="stock-total ${total===0?'zero':''}">${total}</span></td>
+      <td>${item.price?'$'+Number(item.price).toLocaleString('es-CL'):'-'}</td>
+      <td>
+        <div class="action-btns">
+          <button class="icon-btn" onclick="openEdit(${item.id})" title="Editar">✏️</button>
+          <button class="icon-btn del" onclick="deleteItem(${item.id})" title="Eliminar">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  updateSidebar();
+}
+
+// ── SIDEBAR COUNTS ──
+function updateSidebar() {
+  const data = getData();
+  document.getElementById('nc-all').textContent = data.length;
+  document.getElementById('nc-primera').textContent = data.filter(d=>(d.stock?.primera_20||0)>0).length;
+  document.getElementById('nc-segunda').textContent = data.filter(d=>(d.stock?.segunda_20||0)>0).length;
+  document.getElementById('nc-primera_30').textContent = data.filter(d=>(d.stock?.primera_30||0)>0).length;
+  document.getElementById('nc-segunda_30').textContent = data.filter(d=>(d.stock?.segunda_30||0)>0).length;
+  document.getElementById('nc-primera_45').textContent = data.filter(d=>(d.stock?.primera_45||0)>0).length;
+  document.getElementById('nc-segunda_45').textContent = data.filter(d=>(d.stock?.segunda_45||0)>0).length;
+  document.getElementById('nc-tercera_45').textContent = data.filter(d=>(d.stock?.tercera_45||0)>0).length;
+  document.getElementById('nc-sin_stock').textContent = data.filter(d=>getTotalStock(d)===0).length;
+  document.getElementById('ss-total').textContent = data.length;
+  document.getElementById('ss-with').textContent = data.filter(d=>getTotalStock(d)>0).length;
+  document.getElementById('ss-units').textContent = data.reduce((s,d)=>s+getTotalStock(d),0);
+}
+
+// ── ADD / SAVE ──
+function clearForm() {
+  document.getElementById('editId').value='';
+  ['fEsp','fEng','fPrice','fNotes'].forEach(id=>document.getElementById(id).value='');
+  ['s_primera_20','s_segunda_20','s_primera_30','s_segunda_30','s_primera_45','s_segunda_45','s_tercera_45'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('formTitle').setAttribute('data-i18n','title_add');
+  document.getElementById('formTitle').textContent = i18n[currentLang].title_add||'Añadir Producto';
+}
+function saveItem() {
+  const eng = document.getElementById('fEng').value.trim();
+  if(!eng) { showToast('El nombre en inglés es obligatorio','err'); return; }
+  const editId = document.getElementById('editId').value;
+  const data = getData();
+  const item = {
+    id: editId ? Number(editId) : Date.now(),
+    esp: document.getElementById('fEsp').value.trim(),
+    eng,
+    price: document.getElementById('fPrice').value || null,
+    notes: document.getElementById('fNotes').value.trim(),
+    stock: {
+      primera_20: parseInt(document.getElementById('s_primera_20').value)||0,
+      segunda_20: parseInt(document.getElementById('s_segunda_20').value)||0,
+      primera_30: parseInt(document.getElementById('s_primera_30').value)||0,
+      segunda_30: parseInt(document.getElementById('s_segunda_30').value)||0,
+      primera_45: parseInt(document.getElementById('s_primera_45').value)||0,
+      segunda_45: parseInt(document.getElementById('s_segunda_45').value)||0,
+      tercera_45: parseInt(document.getElementById('s_tercera_45').value)||0,
+    }
+  };
+  // Remove zeros from stock
+  Object.keys(item.stock).forEach(k=>{ if(!item.stock[k]) delete item.stock[k]; });
+
+  if(editId) { const i=data.findIndex(d=>d.id===Number(editId)); if(i>=0) data[i]=item; }
+  else data.push(item);
+  setData(data);
+  showToast(editId?'✅ Producto actualizado':'✅ Producto añadido','ok');
+  clearForm(); setView('table'); renderTable();
+}
+
+// ── EDIT MODAL ──
+let editingId = null;
+function openEdit(id) {
+  const item = getData().find(d=>d.id===id); if(!item) return;
+  editingId = id;
+  document.getElementById('editModalTitle').textContent = (item.esp||item.eng);
+  document.getElementById('me_esp').value = item.esp||'';
+  document.getElementById('me_eng').value = item.eng||'';
+  document.getElementById('me_price').value = item.price||'';
+  document.getElementById('me_notes').value = item.notes||'';
+  document.getElementById('me_p20').value = item.stock?.primera_20||0;
+  document.getElementById('me_s20').value = item.stock?.segunda_20||0;
+  document.getElementById('me_p30').value = item.stock?.primera_30||0;
+  document.getElementById('me_s30').value = item.stock?.segunda_30||0;
+  document.getElementById('me_p45').value = item.stock?.primera_45||0;
+  document.getElementById('me_s45').value = item.stock?.segunda_45||0;
+  document.getElementById('me_t45').value = item.stock?.tercera_45||0;
+  document.getElementById('editModal').classList.add('open');
+}
+function saveEdit() {
+  const data = getData();
+  const i = data.findIndex(d=>d.id===editingId); if(i<0) return;
+  data[i].esp = document.getElementById('me_esp').value.trim();
+  data[i].eng = document.getElementById('me_eng').value.trim();
+  data[i].price = document.getElementById('me_price').value||null;
+  data[i].notes = document.getElementById('me_notes').value.trim();
+  const stock = {
+    primera_20: parseInt(document.getElementById('me_p20').value)||0,
+    segunda_20: parseInt(document.getElementById('me_s20').value)||0,
+    primera_30: parseInt(document.getElementById('me_p30').value)||0,
+    segunda_30: parseInt(document.getElementById('me_s30').value)||0,
+    primera_45: parseInt(document.getElementById('me_p45').value)||0,
+    segunda_45: parseInt(document.getElementById('me_s45').value)||0,
+    tercera_45: parseInt(document.getElementById('me_t45').value)||0,
+  };
+  Object.keys(stock).forEach(k=>{ if(!stock[k]) delete stock[k]; });
+  data[i].stock = stock;
+  setData(data);
+  document.getElementById('editModal').classList.remove('open');
+  showToast('✅ Guardado','ok'); renderTable();
+}
+function closeEditModal(e) { if(e.target===document.getElementById('editModal')) document.getElementById('editModal').classList.remove('open'); }
+
+function deleteItem(id) {
+  const item = getData().find(d=>d.id===id);
+  if(!confirm(`¿Eliminar "${item?.esp||item?.eng}"?`)) return;
+  setData(getData().filter(d=>d.id!==id));
+  showToast('🗑️ Eliminado'); renderTable();
+}
+
+// ── EXCEL IMPORT ──
+function handleExcelImport(event) {
+  const file = event.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      parseExcel(e.target.result, file.name);
+    } catch(err) { showToast('Error al leer el archivo: '+err.message,'err'); }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value='';
+}
+
+function parseExcel(buffer, filename) {
+  // Simple xlsx parser (binary)
+  // We'll use a lightweight approach via a known CDN
+  const script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  script.onload = () => {
+    try {
+      const wb = XLSX.read(buffer, {type:'arraybuffer'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      processRows(rows);
+    } catch(err) { showToast('Error al procesar: '+err.message,'err'); }
+  };
+  script.onerror = () => showToast('No se pudo cargar el lector de Excel','err');
+  if(window.XLSX) { // already loaded
+    try {
+      const wb = XLSX.read(buffer, {type:'arraybuffer'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      processRows(rows);
+    } catch(err) { showToast('Error: '+err.message,'err'); }
+  } else { document.head.appendChild(script); }
+}
+
+function processRows(rows) {
+  const items = [];
+  for(let i=2; i<rows.length; i++) {
+    const row = rows[i];
+    const eng = String(row[1]||'').trim();
+    if(!eng) continue;
+    const esp = String(row[0]||'').trim();
+    const stock = {};
+    const keys = ['primera_20','segunda_20','primera_30','segunda_30','primera_45','segunda_45','tercera_45'];
+    keys.forEach((k,ci) => {
+      const v = parseInt(row[ci+2]);
+      if(!isNaN(v) && v>0) stock[k]=v;
+    });
+    const notes = String(row[9]||'').trim();
+    items.push({id: Date.now()+i, esp, eng, stock, notes: notes==='nan'?'':notes, price:null});
+  }
+
+  const preview = document.getElementById('importPreview');
+  preview.style.display='block';
+  preview.innerHTML = `
+    <div style="background:var(--green-pale);border:1px solid var(--green);border-radius:10px;padding:1rem;margin-bottom:1rem">
+      <strong>✅ Vista previa:</strong> ${items.length} productos encontrados<br>
+      <span style="font-size:.8rem;color:var(--text2)">Con stock: ${items.filter(d=>getTotalStock(d)>0).length} · Sin stock: ${items.filter(d=>getTotalStock(d)===0).length}</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-green" style="padding:10px 20px" onclick="confirmImport(${JSON.stringify(items).replace(/"/g,'&quot;')})">✅ Confirmar Importación</button>
+      <button class="btn-sm" onclick="document.getElementById('importPreview').style.display='none'">Cancelar</button>
+    </div>`;
+
+  // Store temp
+  window._importData = items;
+}
+
+function confirmImport(items) {
+  if(!window._importData) return;
+  setData(window._importData);
+  window._importData = null;
+  document.getElementById('importPreview').style.display='none';
+  showToast(`✅ ${getData().length} productos importados`,'ok');
+  setView('table'); renderTable();
+}
+
+// ── STATS ──
+function renderStats() {
+  const data = getData();
+  const keys = ['primera_20','segunda_20','primera_30','segunda_30','primera_45','segunda_45','tercera_45'];
+  const labels = {primera_20:'⭐ 1ª 20kg',segunda_20:'✅ 2ª 20kg',primera_30:'⭐ 1ª 30kg',segunda_30:'✅ 2ª 30kg',primera_45:'⭐ 1ª 45kg',segunda_45:'✅ 2ª 45kg',tercera_45:'📦 3ª 45kg'};
+  const totals = {};
+  keys.forEach(k => totals[k] = data.reduce((s,d)=>s+(d.stock?.[k]||0),0));
+  const grandTotal = Object.values(totals).reduce((s,v)=>s+v,0);
+
+  document.getElementById('statsKpis').innerHTML = `
+    <div class="kpi"><div class="kpi-val">${data.length}</div><div class="kpi-lbl">Total Productos</div></div>
+    <div class="kpi"><div class="kpi-val">${data.filter(d=>getTotalStock(d)>0).length}</div><div class="kpi-lbl">Con Stock</div></div>
+    <div class="kpi danger"><div class="kpi-val">${data.filter(d=>getTotalStock(d)===0).length}</div><div class="kpi-lbl">Sin Stock</div></div>
+    <div class="kpi info"><div class="kpi-val">${grandTotal}</div><div class="kpi-lbl">Total Fardos</div></div>
+    <div class="kpi accent"><div class="kpi-val">${data.filter(d=>d.price).length}</div><div class="kpi-lbl">Con Precio</div></div>
+  `;
+
+  const maxT = Math.max(...Object.values(totals),1);
+  document.getElementById('statsTypeChart').innerHTML = keys.map(k=>`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div style="min-width:130px;font-size:.8rem;font-weight:600">${labels[k]}</div>
+      <div style="flex:1;height:18px;background:var(--bg2);border-radius:4px;overflow:hidden">
+        <div style="height:100%;background:var(--green);border-radius:4px;width:${Math.max(2,(totals[k]/maxT)*100)}%;transition:width .5s"></div>
+      </div>
+      <div style="min-width:40px;text-align:right;font-weight:700;color:var(--green)">${totals[k]}</div>
+    </div>
+  `).join('');
+
+  const top15 = [...data].sort((a,b)=>getTotalStock(b)-getTotalStock(a)).slice(0,15);
+  const maxTop = getTotalStock(top15[0])||1;
+  document.getElementById('statsTopList').innerHTML = top15.map((item,i)=>{
+    const total = getTotalStock(item);
+    const name = currentLang==='es'?(item.esp||item.eng):item.eng;
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:.82rem">
+      <span style="min-width:20px;color:var(--text2);font-weight:700">#${i+1}</span>
+      <span style="min-width:180px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span>
+      <div style="flex:1;height:14px;background:var(--bg2);border-radius:3px;overflow:hidden">
+        <div style="height:100%;background:var(--green);border-radius:3px;width:${(total/maxTop)*100}%"></div>
+      </div>
+      <span style="min-width:32px;text-align:right;font-weight:700;color:var(--green)">${total}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── EXPORT ──
+function exportToCSV() {
+  const data = getData();
+  const headers = ['ESP','ENG','1ª Cal 20kg','2ª Cal 20kg','1ª Cal 30kg','2ª Cal 30kg','1ª Cal 45kg','2ª Cal 45kg','3ª Cal 45kg','TOTAL','PRECIO','NOTAS'];
+  const keys = ['primera_20','segunda_20','primera_30','segunda_30','primera_45','segunda_45','tercera_45'];
+  const rows = data.map(d => [
+    d.esp||'', d.eng||'',
+    ...keys.map(k=>d.stock?.[k]||0),
+    getTotalStock(d), d.price||'', d.notes||''
+  ]);
+  const csv = [headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv,{type:'text/csv;charset=utf-8'}]));
+  a.download = 'inventario_roma.csv'; a.click();
+  showToast('📤 CSV exportado','ok');
+}
+
+function exportToExcel() {
+  // Use SheetJS if available
+  if(!window.XLSX) {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    script.onload = () => doExcelExport();
+    document.head.appendChild(script);
+  } else doExcelExport();
+}
+function doExcelExport() {
+  const data = getData();
+  const keys = ['primera_20','segunda_20','primera_30','segunda_30','primera_45','segunda_45','tercera_45'];
+  const header = [['IMPORTADORA ROMA — INVENTARIO'],
+    ['ESP','PRODUCTO','PRIMERA 20 KG','SEGUNDA 20 KG','PRIMERA 30 KG','SEGUNDA 30 KG','PRIMERA 45 KG','SEGUNDA 45 KG','TERCERA 45 KG','TOTAL','PRECIO','NOTAS']];
+  const rows = data.map(d=>[d.esp||'',d.eng||'',...keys.map(k=>d.stock?.[k]||''),getTotalStock(d),d.price||'',d.notes||'']);
+  const ws = XLSX.utils.aoa_to_sheet([...header,...rows]);
+  ws['!cols'] = [{wch:30},{wch:35},...keys.map(()=>({wch:14})),{wch:8},{wch:12},{wch:20}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventario');
+  XLSX.writeFile(wb, 'inventario_roma.xlsx');
+  showToast('📊 Excel exportado','ok');
+}
+
+function exportJSON() {
+  const d = getData();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));
+  a.download='roma_inventario_backup.json'; a.click();
+  showToast('📤 JSON exportado','ok');
+}
+
+function clearAll() {
+  if(!confirm('¿Borrar TODOS los productos del inventario?')) return;
+  setData([]); renderTable(); showToast('🗑️ Inventario vaciado');
+}
+
+// ── TOAST ──
+function showToast(msg,type='') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast show ${type}`;
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ── INIT ──
+const INITIAL_DATA = [{"id":2,"esp":"","eng":"ANIMAL OUTFIT","stock":{"segunda_20":1},"notes":""},{"id":3,"esp":"","eng":"ACCESOORIO INVIERNO","stock":{"primera_20":3},"notes":""},{"id":4,"esp":"PARKA ADULTO","eng":"ADULT ANORAK","stock":{"primera_20":5,"segunda_20":64,"segunda_45":8,"tercera_45":24},"notes":""},{"id":5,"esp":"BATA DE BAÑO","eng":"BATHROBE","stock":{"primera_20":1,"segunda_20":2,"primera_30":4,"tercera_45":4},"notes":""},{"id":6,"esp":"CARTERA MIX","eng":"BAG MIX","stock":{},"notes":""},{"id":7,"esp":"CINTURON","eng":"BELT","stock":{},"notes":""},{"id":8,"esp":"CUBRE COLCHONE","eng":"BED SHEET","stock":{"primera_20":25,"segunda_20":20,"primera_45":34,"tercera_45":6},"notes":""},{"id":9,"esp":"ROPA CICLISTA","eng":"BICICLE CLOTHING","stock":{},"notes":""},{"id":10,"esp":"TRAJE DE BAÑOS","eng":"BIKINI","stock":{"primera_20":6,"segunda_20":12},"notes":""},{"id":11,"esp":"CORTINA GRUESA","eng":"BLACKOUT CURTAINS","stock":{"primera_20":13,"segunda_20":20,"primera_45":19},"notes":""},{"id":12,"esp":"FRAZADA","eng":"BLANKET","stock":{"primera_20":1,"segunda_20":1,"segunda_45":4,"tercera_45":48},"notes":""},{"id":13,"esp":"","eng":"BLAZER JACKET SUMMER","stock":{},"notes":""},{"id":14,"esp":"","eng":"BLAZER JACKET SUMMER MODERN","stock":{},"notes":""},{"id":15,"esp":"","eng":"BLAZER JACKET WINTER","stock":{},"notes":""},{"id":16,"esp":"","eng":"BLAZER JACKET","stock":{},"notes":""},{"id":17,"esp":"BLUSA JEANS","eng":"BLOUSE JEANS","stock":{},"notes":""},{"id":18,"esp":"","eng":"BLOUSE LONG ARM","stock":{},"notes":""},{"id":19,"esp":"BLUSA MC","eng":"BLOUSE S/S","stock":{"primera_20":1,"segunda_20":2},"notes":""},{"id":20,"esp":"BLUSA INVIERNO","eng":"BLOUSE WINTER","stock":{},"notes":""},{"id":21,"esp":"BLUSA MLMC","eng":"BLOUSA LS SS","stock":{"tercera_45":7},"notes":""},{"id":22,"esp":"BLUSA ML","eng":"BLOUSES L/S","stock":{"primera_45":2,"segunda_45":5},"notes":""},{"id":23,"esp":"BLUSA MC ML XXL","eng":"BLOUSE SS LS XXL","stock":{},"notes":""},{"id":24,"esp":"BOXER","eng":"BOXER","stock":{"segunda_20":4},"notes":""},{"id":25,"esp":"SOSTEN","eng":"BRASSIER","stock":{},"notes":""},{"id":26,"esp":"PANTALON CAPRI","eng":"CAPRI PANTS","stock":{"segunda_20":13,"segunda_45":4},"notes":""},{"id":27,"esp":"JOCKEY GORRO","eng":"CAPS","stock":{},"notes":""},{"id":28,"esp":"ROPA DE NIÑO VERANO","eng":"CCR","stock":{"primera_20":9,"segunda_20":3,"segunda_45":1,"tercera_45":25},"notes":""},{"id":29,"esp":"","eng":"CLOTH BAG","stock":{},"notes":""},{"id":30,"esp":"PARKA NIÑO","eng":"CHILDREN ANORAK","stock":{"primera_20":3,"segunda_20":2},"notes":""},{"id":31,"esp":"FRAZADA NIÑO","eng":"CHILDREN BLANKET","stock":{"segunda_20":2},"notes":""},{"id":32,"esp":"JEANS NIÑO","eng":"CHILDREN JEANS PANTS","stock":{"primera_20":3,"segunda_20":7},"notes":""},{"id":33,"esp":"CALCETIN NIÑO","eng":"CHILDREN SOCKS","stock":{},"notes":""},{"id":34,"esp":"ROPA DE NIÑO INVIERNO","eng":"CMR","stock":{"primera_20":12,"segunda_20":40,"tercera_45":33},"notes":""},{"id":35,"esp":"CHAQUETA COTELE MIX","eng":"CORDURAY JACKET MIX","stock":{"primera_20":1},"notes":""},{"id":36,"esp":"PANTALON COTELE MIX","eng":"CORDURAY PANTS MIX","stock":{"segunda_20":1},"notes":""},{"id":37,"esp":"CORSE","eng":"CORSE","stock":{},"notes":""},{"id":38,"esp":"DISFRACE","eng":"COSTUME HALLOWEN","stock":{"primera_20":2,"segunda_20":2},"notes":""},{"id":39,"esp":"FANTESIA","eng":"FANTASY","stock":{},"notes":""},{"id":40,"esp":"FASHION VERANO","eng":"FASHION SUMMER","stock":{"primera_20":3},"notes":""},{"id":41,"esp":"FASHION INVIERNO","eng":"FASHION WINTER","stock":{"primera_20":3},"notes":""},{"id":42,"esp":"SUETER FASHION","eng":"FASHION SWETER","stock":{"primera_20":1},"notes":""},{"id":43,"esp":"","eng":"FASHION VERANO 37 KG","stock":{},"notes":""},{"id":44,"esp":"JEANS FASHION","eng":"FASHION JEANS PANTS","stock":{"primera_20":3},"notes":""},{"id":45,"esp":"SOMBRERO DE INVIERNO","eng":"FELT HAT SUMMER","stock":{},"notes":""},{"id":46,"esp":"SOMBRERO DE VERANO","eng":"FELT HAT WINTER","stock":{"primera_20":3},"notes":""},{"id":47,"esp":"PATA Y PETO","eng":"FITNESS","stock":{"segunda_20":1},"notes":""},{"id":48,"esp":"POLAR","eng":"FLEECE","stock":{"primera_20":5,"segunda_20":21,"tercera_45":16},"notes":""},{"id":49,"esp":"ABRIGO PIEL","eng":"FURCOAT","stock":{"primera_20":2},"notes":""},{"id":50,"esp":"PANTALON HAWAIANO","eng":"HAWAI PANTS","stock":{},"notes":""},{"id":51,"esp":"ROPA DE CASA","eng":"HHR","stock":{"primera_20":50,"segunda_20":10,"primera_45":9},"notes":""},{"id":52,"esp":"SHORT MIX","eng":"SHORT MIX","stock":{"primera_20":1,"segunda_20":5,"tercera_45":3},"notes":""},{"id":53,"esp":"CHAQUETA MIX","eng":"JACKET MIX","stock":{},"notes":""},{"id":54,"esp":"CHAQUETA MIX XXL","eng":"JACKET MIX XXL","stock":{"primera_20":1},"notes":""},{"id":55,"esp":"CHAQUETA JEANS MIX","eng":"JEANS JACKET MIX","stock":{},"notes":""},{"id":56,"esp":"FALDA JEANS","eng":"JEANS SKIRT","stock":{"primera_20":1,"segunda_20":8,"primera_45":1},"notes":""},{"id":57,"esp":"PANTALON BUZO","eng":"JOGGING ADULTO","stock":{"primera_20":1,"segunda_20":1},"notes":""},{"id":58,"esp":"PANTALON JUVENIL","eng":"JUVENIL JEANS PANTS","stock":{"primera_20":12,"segunda_20":48},"notes":""},{"id":59,"esp":"ABRIGO JUVENIL","eng":"JUVENIL PEACOAT JACKET","stock":{"primera_20":1},"notes":""},{"id":60,"esp":"SHORT JUVENIL","eng":"JUVENIL SHORTS","stock":{},"notes":""},{"id":61,"esp":"JUVENIL VERANO","eng":"JUVENIL SUMMER","stock":{"segunda_20":3},"notes":""},{"id":62,"esp":"JUVENIL VERANO HOMBRE","eng":"JUVENIL SUMMER MAN","stock":{},"notes":""},{"id":63,"esp":"MIX JUVENIL","eng":"JUVENIL MIX","stock":{},"notes":""},{"id":64,"esp":"PANTALON JUVENIL VERANO","eng":"JUVENIL SUMMER PANTS","stock":{"segunda_20":3},"notes":""},{"id":65,"esp":"JUVENIL INVIERNO","eng":"JUVENIL SWETER","stock":{},"notes":""},{"id":66,"esp":"POLERA JUVENIL","eng":"JUVENIL T-SHIRT","stock":{"segunda_45":1},"notes":""},{"id":67,"esp":"POLERA MC JUVENIL","eng":"JUVENIL T-SHIRT SS","stock":{"segunda_20":2,"segunda_45":1},"notes":""},{"id":68,"esp":"POLERA JUVENIL VERANO","eng":"JUVENIL T-SHIRT SUMMER","stock":{},"notes":""},{"id":69,"esp":"JUVENIL INVIERNO","eng":"JUVENIL WINTER","stock":{"primera_20":10,"segunda_20":16},"notes":""},{"id":70,"esp":"JUVENIL INVIERNO HOMBRE","eng":"JUVENIL WINTER MAN","stock":{"primera_20":1},"notes":""},{"id":71,"esp":"SUETER LANA","eng":"KNITE SWETER","stock":{"primera_20":1},"notes":""},{"id":72,"esp":"ABRIGO MUJER","eng":"LADIES PEACOAT JACKET","stock":{"primera_20":2,"segunda_20":5},"notes":""},{"id":73,"esp":"CARTERA","eng":"LADIES HANDBAG","stock":{},"notes":""},{"id":74,"esp":"PANTALON COTELE MUJER","eng":"LADIES CORDURAY PANTS","stock":{"primera_20":1},"notes":""},{"id":75,"esp":"PANTALON ALGODÓN MUJER","eng":"LADIES COTTON PANTS","stock":{},"notes":""},{"id":76,"esp":"JEANS MUJER","eng":"LADIES JEANS PANTS","stock":{"segunda_20":29,"primera_45":16,"segunda_45":27,"tercera_45":4},"notes":""},{"id":77,"esp":"CHAQUETA DELGADA MUJER","eng":"LADIES LIGHT JACKET","stock":{},"notes":""},{"id":78,"esp":"PANTALON MUJER VERANO","eng":"LADIES SUMMER PANTS","stock":{"primera_20":1,"tercera_45":3},"notes":""},{"id":79,"esp":"SUETER MUJER ABIERTA","eng":"LADIES SWEATER OPEN","stock":{"segunda_45":1},"notes":""},{"id":80,"esp":"SUETER MUJER","eng":"LADIES SWEATER","stock":{"primera_20":1},"notes":""},{"id":81,"esp":"POLERA ML MUJER","eng":"LADIES T SHIRT L/S","stock":{"primera_20":8,"segunda_20":45,"primera_45":1,"segunda_45":16,"tercera_45":1},"notes":""},{"id":82,"esp":"POLERA MC MUJER","eng":"LADIES T SHIRT S/S","stock":{"primera_20":1,"segunda_20":2,"tercera_45":2},"notes":""},{"id":83,"esp":"PANTALON TELA INVIERNO MUJER","eng":"LADIES TERGAL PANTS WINTER","stock":{"primera_20":1},"notes":""},{"id":84,"esp":"PANTALON TELA VERANO MUJER","eng":"LADIES TERGAL SUMMER PANTS","stock":{"primera_20":2},"notes":""},{"id":85,"esp":"CHAQUETA CUERO MIX","eng":"LEATHER JACKET MIX","stock":{},"notes":""},{"id":86,"esp":"PANTALON LENIN MUJER","eng":"LINEN PANTS LADIES","stock":{},"notes":""},{"id":87,"esp":"CALZA","eng":"LEGGINGS","stock":{"primera_20":1},"notes":""},{"id":88,"esp":"CAMISA LEÑADORA","eng":"LUMBERJACK SHIRT","stock":{"primera_20":2,"segunda_20":1,"tercera_45":1},"notes":""},{"id":89,"esp":"ROPA INTERIOR","eng":"LUW","stock":{"primera_20":15,"segunda_20":1,"tercera_45":5},"notes":""},{"id":90,"esp":"PANTALON INVIERNO HOMBRE","eng":"MAN WINTER PANTS","stock":{"segunda_20":1},"notes":""},{"id":91,"esp":"PANTALON COTELE HOMBRE","eng":"MAN CORDUROY PANTS","stock":{},"notes":""},{"id":92,"esp":"CHAQUETA ALGODÓN HOMBRE","eng":"MAN COTTON JACKET","stock":{},"notes":""},{"id":93,"esp":"PANTALON ALGODÓN HOMBRE","eng":"MAN COTTON PANTS","stock":{"segunda_20":1},"notes":""},{"id":94,"esp":"CHAQUETA HOMBRE","eng":"MAN JACKET","stock":{"primera_20":1,"segunda_20":2},"notes":""},{"id":95,"esp":"JEANS HOMBRE","eng":"MAN JEANS PANTS","stock":{},"notes":""},{"id":96,"esp":"CAMISA JEANS HOMBRE","eng":"MAN JEANS SHIRT","stock":{},"notes":""},{"id":97,"esp":"ABRIGO HOMBRE","eng":"MAN PEACOAT JACKET","stock":{"primera_20":1},"notes":""},{"id":98,"esp":"CAMISA ML MC HOMBRE","eng":"MAN SHIRT L/S S/S","stock":{"primera_20":1,"segunda_20":1,"tercera_45":3},"notes":""},{"id":99,"esp":"CAMISA MC ML XXL HOMBRE","eng":"MAN SHIRT LS SS XXL","stock":{},"notes":""},{"id":100,"esp":"POLERA ML HOMBRE","eng":"MAN T SHIRT L/S","stock":{"segunda_20":1,"segunda_45":1},"notes":""},{"id":101,"esp":"POLERA ML MC HOMBRE","eng":"MAN T SHIRT L/S S/S","stock":{},"notes":""},{"id":102,"esp":"POLERA POLO MC HOMBRE","eng":"MAN T SHIRT POLO S/S","stock":{"segunda_20":2},"notes":""},{"id":103,"esp":"POLERA MC HOMBRE","eng":"MAN T SHIRT S/S","stock":{"primera_20":1,"tercera_45":3},"notes":""},{"id":104,"esp":"","eng":"MAN T SHIRT SLEVELESS","stock":{},"notes":""},{"id":105,"esp":"PANTALON TELA HOMBRE","eng":"MAN TERGAL PANTS","stock":{"primera_20":1,"segunda_20":1},"notes":""},{"id":106,"esp":"PANTALON TELA VERANO HOMBRE","eng":"MAN TERGAL PANTS SUMMER","stock":{"segunda_20":1,"segunda_45":1},"notes":""},{"id":107,"esp":"PANTALON TELA INVIERNO HOMBRE","eng":"MAN TERGAL PANTS WINTER","stock":{},"notes":""},{"id":108,"esp":"POLERA BLANCA HOMBRE","eng":"MAN T-SHIRT WHITE","stock":{"segunda_20":1},"notes":""},{"id":109,"esp":"SUETER HOMBRE","eng":"MAN SWEATER","stock":{"primera_20":1},"notes":""},{"id":110,"esp":"BOLSA MAQUILLAJE","eng":"MAKEUP BOLSA MAQUILLAJE","stock":{},"notes":""},{"id":111,"esp":"ROPA DE MOTO","eng":"MOTO CLOTHING","stock":{},"notes":""},{"id":112,"esp":"PISO BAÑO","eng":"MAT","stock":{"primera_20":1},"notes":""},{"id":113,"esp":"CORTINA VISIBLE","eng":"NET CURTAINS","stock":{"primera_45":8},"notes":""},{"id":114,"esp":"VESTIDO NOCHE","eng":"NIGHT DRESS","stock":{},"notes":""},{"id":115,"esp":"PAÑUELOS","eng":"NYLON SCARF WRAP","stock":{"primera_20":71},"notes":""},{"id":116,"esp":"PANTYS","eng":"NYLON SOCKS","stock":{},"notes":""},{"id":117,"esp":"NAVIDAD MIX","eng":"NOEL MIX","stock":{"primera_20":1},"notes":""},{"id":118,"esp":"PANTALON MIX","eng":"PANTS MIX XXL","stock":{},"notes":""},{"id":119,"esp":"","eng":"PREGNANT PANTS PRIMERA","stock":{},"notes":""},{"id":120,"esp":"PIJAMA VERANO","eng":"PIJAMA SUMMER","stock":{"primera_20":3,"segunda_20":15},"notes":""},{"id":121,"esp":"PIJAMA INVIERNO","eng":"PIJAMA WINTER MIX","stock":{"primera_20":7,"segunda_20":30,"segunda_45":3,"tercera_45":41},"notes":""},{"id":122,"esp":"ALMOHADA","eng":"PILLOW","stock":{"primera_20":2,"primera_30":13,"segunda_30":8},"notes":""},{"id":123,"esp":"POLERON","eng":"POLERON","stock":{"segunda_20":8,"tercera_45":24},"notes":""},{"id":124,"esp":"POLERON MIX XXL","eng":"POLERON MIX XXL","stock":{},"notes":""},{"id":125,"esp":"POLERON CON GORRO","eng":"POLERON HOODIE","stock":{"primera_20":1,"segunda_20":12,"tercera_45":9},"notes":""},{"id":126,"esp":"PONCHO","eng":"PONCHO","stock":{},"notes":""},{"id":127,"esp":"CUBRE CAMA","eng":"QUILT","stock":{"segunda_30":5},"notes":"2"},{"id":128,"esp":"QUBRE COBERTOR","eng":"QUILT COVER","stock":{"segunda_20":7,"primera_30":51,"segunda_45":1},"notes":""},{"id":129,"esp":"IMPERMEABLE","eng":"RAINCOAT JACKET","stock":{},"notes":""},{"id":130,"esp":"","eng":"REALTER JACKET MIX","stock":{},"notes":""},{"id":131,"esp":"BUFANDA GORRO GUANTES LANA","eng":"SCARF CAP GLOVE WOOL","stock":{"primera_20":79},"notes":""},{"id":132,"esp":"","eng":"SHOPING BAG","stock":{"primera_20":2,"primera_30":1},"notes":""},{"id":133,"esp":"JEANS SHORT","eng":"SHORT JEANS","stock":{},"notes":""},{"id":134,"esp":"","eng":"SHOES","stock":{},"notes":""},{"id":135,"esp":"PARKA SIN MANGA","eng":"SKY VEST","stock":{"primera_20":1,"segunda_20":3},"notes":""},{"id":136,"esp":"RETAZOS DE TELAS","eng":"SMALL FABRIC","stock":{"primera_20":4,"primera_45":11},"notes":""},{"id":137,"esp":"ROPA DE NIEVE","eng":"SNOW SUIT MIX","stock":{"primera_20":4,"segunda_20":2},"notes":""},{"id":138,"esp":"ROPA MILITARIA","eng":"SOLDIER CLOTHING","stock":{"primera_20":1},"notes":""},{"id":139,"esp":"CALCETIN","eng":"SOX","stock":{},"notes":""},{"id":140,"esp":"DEPORTIVO","eng":"SPORTIVE CLOTHING","stock":{"primera_20":1,"segunda_20":2,"tercera_45":2},"notes":""},{"id":141,"esp":"DEPORTIVO MIX","eng":"SPORTIVE MIX","stock":{},"notes":""},{"id":142,"esp":"VESTIDO VERANO","eng":"SUMMER DRESS","stock":{},"notes":""},{"id":143,"esp":"VERANO MIX XXL","eng":"SUMMER MIX XXL","stock":{"primera_20":6,"segunda_20":3},"notes":""},{"id":144,"esp":"FALDA VERANO","eng":"SUMMER SKIRT","stock":{"segunda_20":8,"segunda_45":5},"notes":""},{"id":145,"esp":"CHALECO DE VERANO","eng":"SUMMER VEST","stock":{"primera_20":1},"notes":""},{"id":146,"esp":"SUETER FASHION","eng":"SWETER FASHION","stock":{},"notes":""},{"id":147,"esp":"SUETER JUVENIL","eng":"SWETER JUVENIL","stock":{"primera_20":3,"segunda_20":12},"notes":""},{"id":148,"esp":"SUETER MUJER","eng":"SWETER LADIES","stock":{"primera_20":4},"notes":""},{"id":149,"esp":"SUETER DELGADO ML","eng":"SWETER LIGHT L/S","stock":{"primera_20":2,"segunda_20":6,"segunda_45":2,"tercera_45":51},"notes":""},{"id":150,"esp":"SUETER DELGADO MC","eng":"SWETER LIGHT S/S","stock":{"primera_20":2,"segunda_20":14},"notes":""},{"id":151,"esp":"SUETER HOMBRE","eng":"SWETER MAN","stock":{},"notes":""},{"id":152,"esp":"SUETER MIX","eng":"SWETER MIX","stock":{"segunda_20":27,"segunda_45":25},"notes":""},{"id":153,"esp":"CORBATA","eng":"TIE","stock":{"primera_20":1},"notes":""},{"id":154,"esp":"TOALLA USADA","eng":"TOWEL","stock":{},"notes":""},{"id":155,"esp":"POLERA MIX XXL MC","eng":"T-SHIRT MIX XXL SS","stock":{"primera_20":1,"segunda_20":2},"notes":""},{"id":156,"esp":"POLERA MIX XXL ML","eng":"T-SHIRT MIX XXL LS","stock":{},"notes":""},{"id":157,"esp":"PANTALON TREKKING","eng":"TRECING PANTS","stock":{},"notes":""},{"id":158,"esp":"","eng":"TRENCCOATT JACKET 3-4","stock":{},"notes":""},{"id":159,"esp":"VESTIDO INVIERNO","eng":"WINTER DRESS","stock":{"primera_20":24,"segunda_20":36,"tercera_45":1},"notes":""},{"id":160,"esp":"FALDA INVIERNO","eng":"WINTER SKIRT","stock":{"primera_20":2,"segunda_20":3},"notes":""},{"id":161,"esp":"JUVENIL INVIERNO","eng":"WINTER JUVENIL","stock":{"primera_20":2},"notes":""},{"id":162,"esp":"LANA","eng":"WOOL","stock":{},"notes":""},{"id":163,"esp":"PANTYS MEDIAS DE LANA","eng":"WOOL PANTY HOSE","stock":{"primera_20":2,"segunda_20":13},"notes":""},{"id":164,"esp":"ROPA DE TRABAJO","eng":"WORK CLOTHING","stock":{"primera_20":4,"segunda_20":4},"notes":""},{"id":165,"esp":"INVIERNO MIX XXL","eng":"WINTER MIX XXL","stock":{"primera_20":23,"segunda_20":27},"notes":""},{"id":166,"esp":"CORTAVIENTO","eng":"ZIPPER","stock":{"primera_20":1,"segunda_20":5},"notes":""},{"id":167,"esp":"ZAPATILLAS TURGUT","eng":"TURGUT ZAPATILLAS","stock":{"segunda_20":27},"notes":""},{"id":168,"esp":"CAJA MENAJE CAFÉ","eng":"CAJA MENAJE CAFÉ","stock":{"primera_20":17},"notes":""},{"id":169,"esp":"TOALLAS TURCAS 15KG","eng":"TOALLAS TURCAS 15KG","stock":{"primera_20":88},"notes":""},{"id":170,"esp":"ZAPATILLAS MIXTO","eng":"ZAPATILLAS MIXTO","stock":{},"notes":"conceye gonderildi"},{"id":171,"esp":"FARDO ROJO ALEMAN 35KG","eng":"FARDO ROJO ALEMAN 35KG","stock":{"primera_20":30},"notes":""},{"id":172,"esp":"BOTAS ZAPATOS","eng":"BOTAS ZAPATOS","stock":{"primera_20":34},"notes":""},{"id":173,"esp":"PANTUFLAS","eng":"PANTUFLAS","stock":{"primera_20":10},"notes":""},{"id":174,"esp":"CLINICA","eng":"CLINICA","stock":{"segunda_20":1},"notes":""}];
+
+function init() {
+  // Load logo from Roma admin
+  const logo = localStorage.getItem('roma_logo')||'';
+  if(logo) { const img=document.getElementById('sidebarLogo'); img.src=logo; img.classList.add('show'); }
+
+  // Initialize data if empty
+  if(!localStorage.getItem(STORE_KEY)) {
+    setData(INITIAL_DATA);
+  }
+  renderTable();
+  updateSidebar();
+}
+</script>
+</body>
+</html>
